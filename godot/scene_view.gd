@@ -31,6 +31,10 @@ const BoxOutline := preload("res://box_outline.gd")
 ## Drehung des ganzen Raums um die Senkrechte in Grad (Ausrichtung zum echten
 ## Raum). Bei 0 liegt MATLAB-y entlang -z, bei 90 liegt MATLAB-x entlang -z.
 @export var room_rotation_deg: float = 90.0
+## Zusaetzliche Lage des Raums (vom Server): Verschiebung in Metern und Drehung um die
+## Senkrechte durch den Raummittelpunkt. Boden, Rahmen und Daten bewegen sich gemeinsam.
+var room_offset := Vector3.ZERO
+var room_yaw_deg: float = 0.0
 ## Radius der Partikelkugeln in Metern.
 @export var particle_radius: float = 0.04
 @export var outline_path: NodePath
@@ -156,8 +160,9 @@ func _apply_layout() -> void:
 	var plot := get_parent() as Node3D
 	if plot:
 		var yaw := Basis(Vector3.UP, deg_to_rad(room_rotation_deg))
-		plot.transform = Transform3D(yaw * Basis(Vector3.RIGHT, -PI / 2.0),
-				yaw * Vector3(-box_size.x / 2.0, 0.0, box_size.y / 2.0))
+		var extra := Basis(Vector3.UP, deg_to_rad(room_yaw_deg))
+		plot.transform = Transform3D(extra * yaw * Basis(Vector3.RIGHT, -PI / 2.0),
+				extra * (yaw * Vector3(-box_size.x / 2.0, 0.0, box_size.y / 2.0)) + room_offset)
 	# Der Rahmen des Betrachtervolumens bleibt aus: Jede Ebene zeichnet ihre eigene Box.
 	var outline := get_node_or_null(outline_path) as Node3D
 	if outline:
@@ -166,6 +171,13 @@ func _apply_layout() -> void:
 	if floor_outline:
 		floor_outline.scale = Vector3(box_size.x, box_size.y, 0.001)
 		floor_outline.position = Vector3(box_size.x / 2.0, box_size.y / 2.0, 0.0)
+
+
+## Raum verschieben und drehen (siehe room_offset).
+func set_room_transform(offset: Vector3, yaw_deg: float) -> void:
+	room_offset = offset
+	room_yaw_deg = yaw_deg
+	_apply_layout()
 
 
 func show_frame(magic: String, info: Dictionary, payload: PackedByteArray) -> void:

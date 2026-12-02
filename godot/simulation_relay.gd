@@ -42,7 +42,8 @@ var frozen: bool = false
 ## view_setting_changed. Clients uebernehmen den Stand des Servers, auch beim Late Join.
 var view_settings: Dictionary = {"show_boxes": true, "preset": "rainbow",
 		"gradient": Colormaps.preset("rainbow"), "range": Vector2(0.0, 1.0),
-		"palette": Colormaps.default_palette()}
+		"palette": Colormaps.default_palette(),
+		"room_offset": Vector3.ZERO, "room_yaw": 0.0}
 
 # Statistik wie udp_receiver.gd (vom Debug-Overlay gelesen)
 var port: int = 4242

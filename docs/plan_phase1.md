@@ -1,6 +1,6 @@
 # Plan Phase 1: Interface, Sketching, Kleinigkeiten
 
-Stand 2026-12-02, **umgesetzt, auf der Brille mit einer Person getestet und nachgebessert (APK 1.261202.10), mit mehreren Brillen noch offen.** Der Rest dieser Datei ist der ursprüngliche Entwurf, die Abschnitte "Entscheidungen" und "Stand" gelten. Code liegt im Repo [Situs-Core](https://github.com/FutureRealitiesLab/Situs-Core) (Sketching als Modul `modules/modul_sketch/`), danach `dist` neu bauen und hier `git subtree pull`. Zurück zu [plan.md](plan.md).
+Stand 2026-12-02, **umgesetzt, auf der Brille mit einer Person getestet und nachgebessert (APK 1.261202.11), mit mehreren Brillen noch offen.** Der Rest dieser Datei ist der ursprüngliche Entwurf, die Abschnitte "Entscheidungen" und "Stand" gelten. Code liegt im Repo [Situs-Core](https://github.com/FutureRealitiesLab/Situs-Core) (Sketching als Modul `modules/modul_sketch/`), danach `dist` neu bauen und hier `git subtree pull`. Zurück zu [plan.md](plan.md).
 
 ## Reihenfolge
 

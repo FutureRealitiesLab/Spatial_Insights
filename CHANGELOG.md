@@ -4,10 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
-### Phase 1 (2026-12-02, APK 1.261202.10)
+### Phase 1 (2026-12-02, APK 1.261202.11)
 - **Clear:** Taste `C` und Button am Server löschen den aktuellen letzten Frame bei allen Brillen und im Late-Join-Cache (`SimulationRelay.clear_frames()`, RPC, Signal `frames_cleared`). Die Farbvorlage wechselt jetzt auf `R` (vorher `C`).
 - **Situs Core:** Controller-Interface als Nodes in `xr_player.tscn`, Super Jump nur nach Freischalten (X/A halten) und nur körperlich, rote Warnung, neue Spielerfarbe auf Y/B, kollaboratives Sketching (`modul_sketch`), Serversuche nimmt den ersten gefundenen Server (feste IP nur als Rückfall), Avatar-Ringe doppelseitig. Details: `docs/plan_phase1.md`.
-- Version `1.261202.10`.
+- **Raum-Menü (`T`):** Boden, Rahmen und Daten verschieben (X, Y, Z) und um Y drehen, per - / + oder Zahlenfeld, über `view_settings` (`room_offset`, `room_yaw`) an alle. Die Daten bleiben an ihrer Spatial Box im Raum.
+- Version `1.261202.11`.
 
 ### Dokumentation (2026-12-02)
 - README als Überblick und Schnellstart mit Inhaltsverzeichnis, Systemdiagramm und Ordnerstruktur. Vertiefungen ausgelagert: `docs/MATLAB.md`, `docs/VIEWER.md`, `docs/ARCHITECTURE.md`, `docs/ARCHIVE.md`. `docs/plan.md` enthält nur noch Offenes.

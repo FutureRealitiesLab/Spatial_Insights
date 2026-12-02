@@ -7,6 +7,7 @@ extends "res://addons/situs_core/templates/scene_hooks.gd"
 const SitusSettings := preload("res://addons/situs_core/core/situs_settings.gd")
 const Colormaps := preload("res://colormaps.gd")
 const ColorPanel := preload("res://color_panel.gd")
+const RoomPanel := preload("res://room_panel.gd")
 
 
 func _enter_tree() -> void:
@@ -23,6 +24,7 @@ var _freeze_button: Button
 var _boxes_button: Button
 var _colormap_button: Button
 var _color_panel: PanelContainer
+var _room_panel: PanelContainer
 var _direct_label: Label3D
 var _last_frame_ms: int = -DIRECT_HINT_AFTER_MS
 
@@ -74,7 +76,8 @@ func _process(_delta: float) -> void:
 
 ## Taste F (Server und Direkt-Instanz) haelt die Simulation fuer alle an, Taste B blendet die
 ## Rahmen der Spatial Boxes fuer alle ein oder aus, Taste C loescht den aktuellen letzten Frame
-## fuer alle, Taste R schaltet die Farbskala fuer alle weiter, M zeigt das Farbmenue.
+## fuer alle, Taste R schaltet die Farbskala fuer alle weiter, M zeigt das Farbmenue,
+## T das Raum-Menue (Raum samt Daten verschieben und drehen).
 ## Die Leertaste ist fuer den Boost-Sprung
 ## der PC-Spieler reserviert.
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -90,6 +93,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_next_colormap()
 			KEY_M:
 				_toggle_color_panel()
+			KEY_T:
+				_toggle_room_panel()
 
 
 ## "FREEZE" mittig auf den vier Seitenflaechen des Raums (ca. 1 m breit, ohne Drehung, von
@@ -135,11 +140,15 @@ func _build_freeze_ui() -> void:
 		_build_color_panel()
 		var colors_button := _shortcut_button("Colors (M)")
 		colors_button.pressed.connect(_toggle_color_panel)
+		_build_room_panel()
+		var room_button := _shortcut_button("Room (T)")
+		room_button.pressed.connect(_toggle_room_panel)
 		box.add_child(_freeze_button)
 		box.add_child(_boxes_button)
 		box.add_child(clear_button)
 		box.add_child(_colormap_button)
 		box.add_child(colors_button)
+		box.add_child(room_button)
 		$DebugLayer.add_child(box)
 
 
@@ -170,6 +179,12 @@ func _on_view_setting_changed(key: String, value: Variant) -> void:
 				_boxes_button.set_pressed_no_signal(bool(value))
 		"gradient":
 			$Plot/View.set_gradient(value)
+		"room_offset", "room_yaw":
+			var offset: Vector3 = SimulationRelay.view_settings.get("room_offset", Vector3.ZERO)
+			var yaw: float = float(SimulationRelay.view_settings.get("room_yaw", 0.0))
+			$Plot/View.set_room_transform(offset, yaw)
+			if _room_panel != null:
+				_room_panel.show_values(offset, yaw)
 		"palette":
 			$Plot/View.set_palette(value)
 			if _color_panel != null:
@@ -221,6 +236,27 @@ func _build_color_panel() -> void:
 	var preset: String = SimulationRelay.view_settings.get("preset", "rainbow")
 	_color_panel.show_gradient(SimulationRelay.view_settings.get("gradient", Colormaps.preset(preset)), preset)
 	_color_panel.show_range(SimulationRelay.view_settings.get("range", Vector2(0.0, 1.0)))
+
+
+## Raum-Menue (Server): unten Mitte, mit T oder Button ein- und ausblenden.
+func _build_room_panel() -> void:
+	_room_panel = RoomPanel.new()
+	_room_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_room_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_room_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_room_panel.offset_bottom = -12.0
+	_room_panel.visible = false
+	$DebugLayer.add_child(_room_panel)
+	_room_panel.changed.connect(func(offset: Vector3, yaw: float) -> void:
+		SimulationRelay.set_view_setting("room_offset", offset)
+		SimulationRelay.set_view_setting("room_yaw", yaw))
+	_room_panel.show_values(SimulationRelay.view_settings.get("room_offset", Vector3.ZERO),
+			float(SimulationRelay.view_settings.get("room_yaw", 0.0)))
+
+
+func _toggle_room_panel() -> void:
+	if _room_panel != null:
+		_room_panel.visible = not _room_panel.visible
 
 
 func _toggle_color_panel() -> void:

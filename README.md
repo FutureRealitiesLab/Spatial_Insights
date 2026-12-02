@@ -137,6 +137,7 @@ Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P
 | `C` | Clear: den aktuellen letzten Frame bei allen löschen |
 | `R` | nächste Farbvorlage (Rainbow, Hot, ...) für alle |
 | `M` | Farbmenü |
+| `T` | Raum verschieben und drehen (Menü am Server) |
 | `F3` | Overlay (Pakete/s, Frames/s, Verworfen, Magic, Ebenen, Rolle) |
 | Brille: X/A lange halten | Super Jump freischalten oder ausschalten |
 | Brille: Hinknien, schnell aufstehen | Boost-Sprung (nach Freischalten) |
@@ -163,4 +164,4 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 
 ## Stand
 
-Godot 4.7, GL-Compatibility-Renderer (PC und Brille), Situs Core als Host, Version 1.261202.10. Drei bis sieben Brillen getestet, Messung mit 7 Brillen am Kabel: 15,8 von 16,9 Frames/s je Brille bei 3,4 MB/s. Phase 1 (Interface am Controller, Super Jump nur nach Freischalten, kollaboratives Sketching, Serversuche ohne feste IP, Clear am Server) ist umgesetzt und in Brillentests mit einer Brille nachgebessert. Offen: Test mit mehreren Brillen, Messungen mit 8 Brillen und zwei Frames in Flight, PC-Versionen, Buffer-File (Offline-Wiedergabe), Greifen und Skalieren der Simulationskörper. Siehe [docs/plan.md](docs/plan.md).
+Godot 4.7, GL-Compatibility-Renderer (PC und Brille), Situs Core als Host, Version 1.261202.11. Drei bis sieben Brillen getestet, Messung mit 7 Brillen am Kabel: 15,8 von 16,9 Frames/s je Brille bei 3,4 MB/s. Phase 1 (Interface am Controller, Super Jump nur nach Freischalten, kollaboratives Sketching, Serversuche ohne feste IP, Clear am Server) ist umgesetzt und in Brillentests mit einer Brille nachgebessert. Offen: Test mit mehreren Brillen, Messungen mit 8 Brillen und zwei Frames in Flight, PC-Versionen, Buffer-File (Offline-Wiedergabe), Greifen und Skalieren der Simulationskörper. Siehe [docs/plan.md](docs/plan.md).
