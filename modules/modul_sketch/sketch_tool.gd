@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 
 	var tip := global_position
 	if _stroke_id != 0:
-		_manager.add_local(_stroke_id, tip)
+		_manager.add_local(_stroke_id, tip, width)
 		_set_hover(0)
 	else:
 		_set_hover(_manager.query(tip, width * 0.5))

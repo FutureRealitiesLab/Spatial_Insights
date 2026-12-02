@@ -71,7 +71,7 @@ func begin_local(pos: Vector3, color: Color, width: float) -> int:
 
 
 ## Fügt einen Punkt hinzu, wenn die Spitze weit genug gewandert ist. Gibt true zurück, wenn ja.
-func add_local(id: int, pos: Vector3) -> bool:
+func add_local(id: int, pos: Vector3, width: float) -> bool:
 	if not _local.has(id):
 		return false
 	var info: Dictionary = _local[id]
@@ -80,8 +80,9 @@ func add_local(id: int, pos: Vector3) -> bool:
 	if Vector3(q - last).length() * Codec.UNIT < MIN_STEP or not Codec.fits(last, q):
 		return false
 	info.last_q = q
-	info.pending.append(q)
-	_append(id, [q])
+	var p := Codec.point(q, width)
+	info.pending.append(p)
+	_append(id, [p])
 	return true
 
 
@@ -134,7 +135,7 @@ func _flush(id: int) -> void:
 		return
 	if _online() and not multiplayer.is_server():
 		_srv_points.rpc_id(1, id, Codec.encode(info.sent_q, info.pending))
-	info.sent_q = info.pending[info.pending.size() - 1]
+	info.sent_q = Codec.xyz(info.pending[info.pending.size() - 1])
 	info.pending = []
 
 
@@ -148,7 +149,7 @@ func _create(id: int, owner: int, color: Color, width: float, q0: Vector3i) -> v
 	s.setup(id, owner, color, width, _material_for(color))
 	strokes[id] = s
 	order.append(id)
-	_append(id, [q0])
+	_append(id, [Codec.point(q0, width)])
 
 
 func _append(id: int, qs: Array) -> void:
@@ -156,10 +157,12 @@ func _append(id: int, qs: Array) -> void:
 	if s == null:
 		return
 	var add := PackedVector3Array()
-	for q: Vector3i in qs:
-		add.append(Codec.to_world(q))
+	var widths := PackedFloat32Array()
+	for p: Vector4i in qs:
+		add.append(Codec.to_world(Codec.xyz(p)))
+		widths.append(Codec.width_of(p.w))
 	var first: int = s.pts.size()
-	s.add_points(add)
+	s.add_points(add, widths)
 	total_points += add.size()
 	for i in range(first, s.pts.size()):
 		_index_point(s, i)
@@ -262,7 +265,7 @@ func query(pos: Vector3, radius: float) -> int:
 					var b: Vector3 = s.pts[i]
 					var a: Vector3 = s.pts[i - 1] if i > 0 else b
 					var closest := Geometry3D.get_closest_point_to_segment(pos, a, b)
-					var gap: float = pos.distance_to(closest) - radius - s.width * 0.5
+					var gap: float = pos.distance_to(closest) - radius - s.widths[i] * 0.5
 					if gap <= 0.0 and gap < best:
 						best = gap
 						best_id = entry[0]
@@ -370,15 +373,15 @@ func _on_peer_connected(peer: int) -> void:
 	for id: int in order:
 		var s: Node3D = strokes[id]
 		var q0 := Codec.quantize(s.pts[0])
-		_cl_begin.rpc_id(peer, id, s.owner_id, s.color, s.width, q0)
+		_cl_begin.rpc_id(peer, id, s.owner_id, s.color, s.widths[0], q0)
 		var i := 1
 		var prev := q0
 		while i < s.pts.size():
 			var qs: Array = []
 			for j in range(i, mini(i + SNAPSHOT_BATCH, s.pts.size())):
-				qs.append(Codec.quantize(s.pts[j]))
+				qs.append(Codec.point(Codec.quantize(s.pts[j]), s.widths[j]))
 			_cl_points.rpc_id(peer, id, Codec.encode(prev, qs))
-			prev = qs[qs.size() - 1]
+			prev = Codec.xyz(qs[qs.size() - 1])
 			i += qs.size()
 		if s.finished:
 			_cl_end.rpc_id(peer, id)

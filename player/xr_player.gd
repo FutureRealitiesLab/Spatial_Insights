@@ -88,6 +88,7 @@ func _ready() -> void:
 	for hand_name in ["LeftHand", "RightHand"]:
 		if has_node(hand_name):
 			var hud := HandHud.new()
+			hud.side = 1 if hand_name == "LeftHand" else -1
 			get_node(hand_name).add_child(hud)
 			_huds.append(hud)
 	set_hud_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
