@@ -87,9 +87,11 @@ func _ready() -> void:
 	_jump_unlocked = not SitusSettings.get_jump_requires_activation()
 	for hand_name in ["LeftHand", "RightHand"]:
 		if has_node(hand_name):
-			var hud := HandHud.new()
-			hud.side = 1 if hand_name == "LeftHand" else -1
-			get_node(hand_name).add_child(hud)
+			# Schild liegt als Node "Hud" in der Szene (xr_player.tscn), dort im 3D-Editor einstellbar
+			var hud := get_node_or_null(hand_name + "/Hud")
+			if hud == null:
+				hud = HandHud.new()
+				get_node(hand_name).add_child(hud)
 			_huds.append(hud)
 	set_hud_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
 	set_hud_entry("color", "X/A: new color")

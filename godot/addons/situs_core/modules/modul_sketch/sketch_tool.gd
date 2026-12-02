@@ -6,13 +6,11 @@ extends Node3D
 ## links/rechts ändert die Stärke. Berührt der Stab (der Controller-Quader) einen Strich, wird er
 ## rot, und der Grip löscht ihn (für alle).
 
-## Spitze (Kugel) am vorderen Ende des Stabs. Der Stab sitzt 10 cm hinter dem Griffpunkt.
-const ROD_TILT_DEG := 4.0    # Stab um die x-Achse gekippt: Unterkante etwas nach vorn (in Zeigerichtung)
-const ROD_CENTER := Vector3(0.0, 0.0, 0.10)
-const ROD_HALF_LENGTH := 0.075
-const TIP_OFFSET := Vector3(0.0, 0.005, 0.02)
-const ROD_RADIUS := 0.02      # halbe Stabdicke, Berührradius
+## Der Stab ist die Node "ControllerMesh" am Controller (xr_player.tscn). Lage, Neigung und Größe
+## kommen von dort: die Kugel sitzt am vorderen Ende, die Berührung prüft entlang der Länge.
+const ROD_NODE := "ControllerMesh"
 const ROD_SAMPLES := 6
+const DEFAULT_ROD_SIZE := Vector3(0.04, 0.04, 0.15)
 const MIN_WIDTH := 0.002
 const MAX_WIDTH := 0.05
 const WIDTH_RATE := 1.2          # Faktor je Sekunde bei vollem Ausschlag
@@ -21,6 +19,8 @@ const STICK_DEADZONE := 0.25
 var width: float = 0.01
 
 var _controller: XRController3D
+var _rod: MeshInstance3D = null
+var _rod_size: Vector3 = DEFAULT_ROD_SIZE
 var _player: Node
 var _manager: Node
 var _stroke_id: int = 0
@@ -36,7 +36,11 @@ func setup(controller: XRController3D, player: Node, manager: Node) -> void:
 	_controller = controller
 	_player = player
 	_manager = manager
-	position = TIP_OFFSET
+	_rod = controller.get_node_or_null(ROD_NODE) as MeshInstance3D
+	if _rod != null and _rod.mesh is BoxMesh:
+		_rod_size = (_rod.mesh as BoxMesh).size
+	# Kugel am vorderen Ende des Stabs (-Z), sonst 10 cm vor dem Griffpunkt
+	position = _rod.transform * Vector3(0.0, 0.0, -_rod_size.z * 0.5) if _rod != null else Vector3(0.0, 0.0, -0.10)
 	controller.button_pressed.connect(_on_pressed)
 	controller.button_released.connect(_on_released)
 	controller.input_vector2_changed.connect(_on_vector)
@@ -93,10 +97,12 @@ func _process(delta: float) -> void:
 
 ## Strich, den der Stab gerade berührt, sonst 0.
 func _rod_hit() -> int:
+	if _rod == null:
+		return _manager.query(global_position, width * 0.5)
+	var radius := maxf(_rod_size.x, _rod_size.y) * 0.5
 	for k in range(ROD_SAMPLES):
-		var t := lerpf(-ROD_HALF_LENGTH, ROD_HALF_LENGTH, float(k) / (ROD_SAMPLES - 1))
-		var axis := Basis(Vector3.RIGHT, deg_to_rad(ROD_TILT_DEG)) * Vector3(0.0, 0.0, 1.0)
-		var id: int = _manager.query(_controller.global_transform * (ROD_CENTER + axis * t), ROD_RADIUS)
+		var z := lerpf(-_rod_size.z * 0.5, _rod_size.z * 0.5, float(k) / (ROD_SAMPLES - 1))
+		var id: int = _manager.query(_rod.global_transform * Vector3(0.0, 0.0, z), radius)
 		if id != 0:
 			return id
 	return 0
