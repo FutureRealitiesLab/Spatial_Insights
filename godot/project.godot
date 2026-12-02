@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 GameState="*res://addons/situs_core/networking/game_state.gd"
 NetworkManager="*res://addons/situs_core/networking/network_manager.gd"
 SceneManager="*res://addons/situs_core/core/scene_manager.gd"
+SketchManager="*res://addons/situs_core/modules/modul_sketch/sketch_manager.gd"
 DataChannel="*res://modul_data_channel/data_channel.gd"
 SimulationRelay="*res://simulation_relay.gd"
 
