@@ -60,6 +60,7 @@ Siehe `docs/plan.md` im Situs-Core-Repo.
 - [ ] `modul_data_channel` als Modul nach Situs übernehmen.
 - [ ] `sim/*`-Einstellungen im Editor sichtbar machen.
 - [ ] Explodierender Ring (Situs-Plan), danach `git subtree pull`.
+- [ ] Avatar-Ringe doppelseitig rendern: Aus der Spielersicht wirken sie einseitig. Im Code ist `CULL_DISABLED` nur für `flat_rings` gesetzt (`avatar_dynamic_cone.gd`), Ursache auf der Brille klären und für alle Ringvarianten erzwingen.
 
 ## Bekannte Fehler
 
