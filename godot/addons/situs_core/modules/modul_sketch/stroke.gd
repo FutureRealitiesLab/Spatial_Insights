@@ -11,6 +11,7 @@ var owner_id: int = 0
 var color: Color = Color.WHITE
 var width: float = 0.01
 var pts := PackedVector3Array()
+var widths := PackedFloat32Array()   # Strichstärke je Punkt
 var finished := false
 var cells: Dictionary = {}    # Rasterzellen im Trefferindex (Vector3i → true)
 
@@ -41,8 +42,9 @@ func set_material(material: Material) -> void:
 
 
 ## Hängt Punkte an und baut den Schwanz neu.
-func add_points(new_points: PackedVector3Array) -> void:
+func add_points(new_points: PackedVector3Array, new_widths: PackedFloat32Array) -> void:
 	pts.append_array(new_points)
+	widths.append_array(new_widths)
 	if finished:
 		return
 	_rebuild_tail()
@@ -114,8 +116,9 @@ func _build(a: int, b: int) -> Array:
 		verts[k * 2 + 1] = pos
 		norms[k * 2] = t
 		norms[k * 2 + 1] = t
-		uvs[k * 2] = Vector2(-1.0, width)
-		uvs[k * 2 + 1] = Vector2(1.0, width)
+		var w: float = widths[clampi(i, 0, count - 1)]
+		uvs[k * 2] = Vector2(-1.0, w)
+		uvs[k * 2 + 1] = Vector2(1.0, w)
 	for k in range(n - 1):
 		var v := k * 2
 		idx.append_array(PackedInt32Array([v, v + 1, v + 2, v + 1, v + 3, v + 2]))
