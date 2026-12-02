@@ -14,10 +14,12 @@ script = ExtResource("1_xrplaygd")
 tracker = &"left_hand"
 
 [node name="ControllerMesh" type="MeshInstance3D" parent="LeftHand" unique_id=111100001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
 mesh = SubResource("BoxMesh_ctrl")
 
 [node name="RightHand" type="XRController3D" parent="." unique_id=1677672070]
 tracker = &"right_hand"
 
 [node name="ControllerMesh" type="MeshInstance3D" parent="RightHand" unique_id=111100002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.1)
 mesh = SubResource("BoxMesh_ctrl")

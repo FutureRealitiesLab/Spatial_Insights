@@ -9,11 +9,11 @@ extends Label3D
 ## Einträge: set_entry("schluessel", "Text"), rote Warnzeile darunter: set_warning("Text").
 
 ## Ansatzpunkt des Schilds (Meter, lokal; -Y ist die Unterkante, -Z die Spitze)
-@export var hud_offset: Vector3 = Vector3(0.0, -0.025, -0.06)
+@export var hud_offset: Vector3 = Vector3(0.0, -0.025, -0.03)
 ## +1: Schild zeigt zur Controller-Rechten (+X), -1: zur Linken. Linke Hand +1, rechte Hand -1.
 @export var side: int = 1
 ## Zusätzliche Drehung in Grad, zum Einstellen auf der Brille
-@export var extra_rotation_deg: Vector3 = Vector3.ZERO
+@export var extra_rotation_deg: Vector3 = Vector3(180.0, 0.0, 0.0)
 
 ## Schlüssel → Text, in der Reihenfolge des ersten Setzens angezeigt
 var _entries: Dictionary = {}

@@ -3,10 +3,15 @@ extends Node3D
 ## sketch_tool.gd – Zeichenwerkzeug an einem Controller (nur lokal).
 ##
 ## Kugel an der Spitze zeigt die Strichstärke. Trigger zeichnet in der Spielerfarbe, Thumbstick
-## links/rechts ändert die Stärke. Berührt die Kugel einen Strich, wird er rot, und der Grip
-## löscht ihn (für alle).
+## links/rechts ändert die Stärke. Berührt der Stab (der Controller-Quader) einen Strich, wird er
+## rot, und der Grip löscht ihn (für alle).
 
-const TIP_OFFSET := Vector3(0.0, 0.0, -0.10)
+## Spitze (Kugel) am vorderen Ende des Stabs. Der Stab sitzt 10 cm hinter dem Griffpunkt.
+const TIP_OFFSET := Vector3(0.0, 0.0, 0.02)
+const ROD_Z_FROM := 0.025     # vorderes Ende des Stabs (lokal, Meter)
+const ROD_Z_TO := 0.175       # hinteres Ende
+const ROD_RADIUS := 0.02      # halbe Stabdicke, Berührradius
+const ROD_SAMPLES := 6
 const MIN_WIDTH := 0.002
 const MAX_WIDTH := 0.05
 const WIDTH_RATE := 1.2          # Faktor je Sekunde bei vollem Ausschlag
@@ -82,7 +87,17 @@ func _process(delta: float) -> void:
 		_manager.add_local(_stroke_id, tip, width)
 		_set_hover(0)
 	else:
-		_set_hover(_manager.query(tip, width * 0.5))
+		_set_hover(_rod_hit())
+
+
+## Strich, den der Stab gerade berührt, sonst 0.
+func _rod_hit() -> int:
+	for k in range(ROD_SAMPLES):
+		var z := lerpf(ROD_Z_FROM, ROD_Z_TO, float(k) / (ROD_SAMPLES - 1))
+		var id: int = _manager.query(_controller.global_transform * Vector3(0.0, 0.0, z), ROD_RADIUS)
+		if id != 0:
+			return id
+	return 0
 
 
 func _update_width_view() -> void:
