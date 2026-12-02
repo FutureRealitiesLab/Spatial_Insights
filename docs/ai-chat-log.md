@@ -46,4 +46,6 @@ Zusammenfassungen der Arbeitssitzungen mit Claude: was besprochen, entschieden u
 
 **Erreicht:** Mehrere Brillentest-Runden mit je neuer APK (bis 1.261202.10). Doku aktualisiert.
 
-**Offen:** Test mit mehreren Brillen, Push beider Repos, mehrere Server im LAN (nur Plan), Speichern der Skizzen.
+**Danach:** Raum-Menü (`T`, Raum samt Daten verschieben und drehen, APK 1.261202.11) auf dem Server bestätigt.
+
+**Offen:** Test mit mehreren Brillen, Push beider Repos, mehrere Server im LAN (nur Plan), Speichern der Skizzen. Nächste Aufgaben: Raum neu einmessen, Serverauswahl mit letztem Server, Elevator als Variante zum Super Jump (siehe [plan.md](plan.md)).
