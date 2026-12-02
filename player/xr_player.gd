@@ -94,7 +94,7 @@ func _ready() -> void:
 				get_node(hand_name).add_child(hud)
 			_huds.append(hud)
 	set_hud_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
-	set_hud_entry("color", "X/A: new color")
+	set_hud_entry("color", "Y/B: new color")
 	var sketch := get_node_or_null("/root/SketchManager")   # optionales Modul modul_sketch
 	if sketch != null:
 		for hand_name in ["LeftHand", "RightHand"]:
@@ -132,9 +132,9 @@ func _on_button(button_name: String) -> void:
 
 ## Die Sprungtaste löst keinen Sprung mehr aus, sie schaltet den Super Jump nur frei (siehe
 ## _on_jump_hold_start). Gesprungen wird körperlich (Hocke, Hochspringen).
-## ax_touch (X links, A rechts) würfelt die eigene Spielerfarbe neu, alle sehen sie.
+## by_touch (Y links, B rechts) würfelt die eigene Spielerfarbe neu, alle sehen sie.
 func _on_hand_button(button_name: String) -> void:
-	if button_name == "ax_touch":
+	if button_name == "by_touch":
 		NetworkManager.request_random_color()
 
 
