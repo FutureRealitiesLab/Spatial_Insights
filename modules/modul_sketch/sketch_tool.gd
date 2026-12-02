@@ -11,6 +11,7 @@ extends Node3D
 const ROD_NODE := "ControllerMesh"
 const ROD_SAMPLES := 6
 const DEFAULT_ROD_SIZE := Vector3(0.04, 0.04, 0.15)
+const TIP_GAP := 0.01        # Abstand der Kugeloberfläche vor dem Stabende (Meter)
 const MIN_WIDTH := 0.002
 const MAX_WIDTH := 0.05
 const WIDTH_RATE := 1.2          # Faktor je Sekunde bei vollem Ausschlag
@@ -21,6 +22,8 @@ var width: float = 0.01
 var _controller: XRController3D
 var _rod: MeshInstance3D = null
 var _rod_size: Vector3 = DEFAULT_ROD_SIZE
+var _tip_base: Vector3 = Vector3.ZERO
+var _tip_dir: Vector3 = Vector3(0.0, 0.0, -1.0)
 var _player: Node
 var _manager: Node
 var _stroke_id: int = 0
@@ -39,8 +42,13 @@ func setup(controller: XRController3D, player: Node, manager: Node) -> void:
 	_rod = controller.get_node_or_null(ROD_NODE) as MeshInstance3D
 	if _rod != null and _rod.mesh is BoxMesh:
 		_rod_size = (_rod.mesh as BoxMesh).size
-	# Kugel am vorderen Ende des Stabs (-Z), sonst 10 cm vor dem Griffpunkt
-	position = _rod.transform * Vector3(0.0, 0.0, -_rod_size.z * 0.5) if _rod != null else Vector3(0.0, 0.0, -0.10)
+	# Kugel vor dem vorderen Ende des Stabs (-Z), in Richtung des Stabs, sonst vor dem Griffpunkt
+	if _rod != null:
+		_tip_base = _rod.transform * Vector3(0.0, 0.0, -_rod_size.z * 0.5)
+		_tip_dir = (_rod.transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
+	else:
+		_tip_base = Vector3(0.0, 0.0, -0.10)
+		_tip_dir = Vector3(0.0, 0.0, -1.0)
 	controller.button_pressed.connect(_on_pressed)
 	controller.button_released.connect(_on_released)
 	controller.input_vector2_changed.connect(_on_vector)
@@ -110,6 +118,8 @@ func _rod_hit() -> int:
 
 func _update_width_view() -> void:
 	_sphere.scale = Vector3.ONE * width
+	# Kugelmitte: Radius plus Abstand vor dem Stabende, damit sie nie in den Stab ragt
+	position = _tip_base + _tip_dir * (width * 0.5 + TIP_GAP)
 	_label.position = Vector3(0.0, width * 0.5 + 0.035, 0.0)
 	var mm := roundi(width * 1000.0)
 	if mm != _shown_mm and _player != null and _player.has_method("set_hud_entry"):

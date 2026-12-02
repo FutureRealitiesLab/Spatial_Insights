@@ -15,7 +15,7 @@ script = ExtResource("1_xrplaygd")
 tracker = &"left_hand"
 
 [node name="ControllerMesh" type="MeshInstance3D" parent="LeftHand" unique_id=111100001]
-transform = Transform3D(1, 0, 0, 0, 0.97629595, -0.2164396, 0, 0.2164396, 0.97629595, 0, 0, 0.1)
+transform = Transform3D(1, 0, 0, 0, 0.97814757, -0.20791169, 0, 0.20791169, 0.97814757, 0, 0, 0.1)
 mesh = SubResource("BoxMesh_ctrl")
 
 [node name="Hud" type="Label3D" parent="LeftHand" unique_id=111100011]
@@ -35,10 +35,11 @@ vertical_alignment = 0
 script = ExtResource("2_handhud")
 
 [node name="Warning" type="Label3D" parent="LeftHand/Hud" unique_id=111100012]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.10378056, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 pixel_size = 0.00035
 modulate = Color(1, 0.15, 0.15, 1)
-text = "WARNING: Super Jump may cause dizziness
+text = "WARNING: Super Jump 
+may cause dizziness
 or fear of heights.
 Crouch, then jump."
 horizontal_alignment = 0
@@ -68,10 +69,11 @@ vertical_alignment = 0
 script = ExtResource("2_handhud")
 
 [node name="Warning" type="Label3D" parent="RightHand/Hud" unique_id=111100014]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.101, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
 pixel_size = 0.00035
 modulate = Color(1, 0.15, 0.15, 1)
-text = "WARNING: Super Jump may cause dizziness
+text = "WARNING: Super Jump 
+may cause dizziness
 or fear of heights.
 Crouch, then jump."
 horizontal_alignment = 2
