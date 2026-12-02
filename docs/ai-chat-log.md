@@ -27,3 +27,9 @@ Zusammenfassungen der Arbeitssitzungen mit Claude: was besprochen, entschieden u
 **Erreicht:** `export_presets.cfg` committet, Branch gepusht, Plan, README und INSTALL auf den Stand gebracht.
 
 **Offen:** siehe [plan.md](plan.md): Tests mit 4 und 8 Brillen, Rotationsvorzeichen, Messwerte, Greifen und Skalieren der Simulationskörper, kollaboratives Sketching.
+
+## 2026-11-25 bis 2026-12-02: MATLAB-Demo, Dokumentation
+
+**Erreicht:** Neue Simulation `mycel3d` und erweitertes `udpDemo` (Steuerfenster, Rotation, Auto-Weiter, Dauer). Serversuche per Broadcast erklärt, Pipeline je Magic nachgezeichnet (Felder über Shader, Punkte und Partikel über MultiMesh). Dokumentation neu gegliedert: README als Überblick, Vertiefungen in `docs/MATLAB.md`, `VIEWER.md`, `ARCHITECTURE.md`, `ARCHIVE.md`, `plan.md` nur noch offen.
+
+**Offen:** leere P-Frames in Godot, Endbild von `agg2d`/`agg3d`, MATLAB-Ordner ins Repo.

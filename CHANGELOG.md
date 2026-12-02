@@ -4,6 +4,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Dokumentation (2026-12-02)
+- README als Überblick und Schnellstart mit Inhaltsverzeichnis, Systemdiagramm und Ordnerstruktur. Vertiefungen ausgelagert: `docs/MATLAB.md`, `docs/VIEWER.md`, `docs/ARCHITECTURE.md`, `docs/ARCHIVE.md`. `docs/plan.md` enthält nur noch Offenes.
+
+### MATLAB-Werkzeuge (2026-11-25, HTW-Cloud, nicht im Repo)
+- Neue Simulation `mycel3d` (Pilzmyzel, Space Colonization, Magic `P3p0`).
+- `udpDemo`: Steuerfenster mit Anzeige, Sprungbuttons, Rotationsschaltern, Auto-Weiter und Dauer je Demo, Leertaste springt weiter. `udpSend` prüft dafür die Skip-Flags.
+
 ### Hinzugefügt
 - PC-Versionen (Details: `docs/plan_pc_versionen.md`): Windows-Export-Preset `PC` (eine Exe mit Startmenü), OpenXR am PC per Feature-Override aus (`openxr/enabled.pc=false`), Einzelspieler als zweite, minimierte Server-Instanz, MATLAB-Empfang beim lokalen Server nur an 127.0.0.1. Freeze liegt jetzt auf der Taste **F** (die Leertaste ist der Boost-Sprung der PC-Spieler).
 - Freeze: Leertaste oder Button am Server hält die Simulation für alle Brillen an (`SimulationRelay.set_frozen()`, RPC, Anzeige „EINGEFROREN“).

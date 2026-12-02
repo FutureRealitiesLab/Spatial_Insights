@@ -1,6 +1,6 @@
 # Plan: PC-Versionen (Client, Single Player, Server)
 
-Stand 2026-11-01. **Umgesetzt, noch nicht getestet** (siehe Test-Block 0 in `plan.md`). Zielbild: eine Windows-App mit drei Einstiegen. Der Avatar ist überall derselbe wie beim VR-Client (`avatar_dynamic_cone`), Sprung auf der Leertaste.
+Stand 2026-12-02. **Umgesetzt, noch nicht getestet** (siehe [plan.md](plan.md#tests-auf-hardware)). Überblick: [README](../README.md), Viewer: [VIEWER.md](VIEWER.md#pc-version). Zielbild: eine Windows-App mit drei Einstiegen. Der Avatar ist überall derselbe wie beim VR-Client (`avatar_dynamic_cone`), Sprung auf der Leertaste.
 
 ## Die drei Varianten
 
