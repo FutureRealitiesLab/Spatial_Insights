@@ -41,7 +41,7 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 
 ## Nächste Aufgaben (Stand 2026-12-02)
 
-- [ ] **Physischen Raum neu einmessen:** Ausrichtung des Tracking-Raums der Brillen zum echten Raum prüfen und festlegen (Raumgröße, Ursprung, Drehung). Grundlage: Raum-Menü am Server (`T`, Verschiebung und Drehung zur Laufzeit) und Marker-Ausrichtung im Situs-Repo (`docs/plan_marker_ausrichtung.md`). Zu klären: Messverfahren (Zollstock, Marker, zwei Klebekreuze), ob die Werte danach fest in `situs_core/room/*` und `rotation_deg` übernommen werden.
+- [ ] **Physischen Raum neu einmessen** (rein physische Aufgabe, kein Code): Raum ausmessen, Ausrichtung zum echten Raum prüfen. Die Werte können danach über das Raum-Menü (`T`) und die Settings `situs_core/room/*` eingetragen werden. Marker-Ausrichtung (Situs `docs/plan_marker_ausrichtung.md`) ist ein späteres, eigenes Thema.
 - [ ] **Serverauswahl im Interface mit Gedächtnis:** gefundene Server als Liste (Name, IP) in VR und am PC, Auswahl per Controller, **letzter Server** wird gemerkt und beim nächsten Start bevorzugt. Baut auf `NetworkManager.found_servers()` auf. Entwurf: [plan_phase1.md](plan_phase1.md#später-mehrere-server-im-lan). Heute gewinnt der erste gefundene Server.
 - [ ] **Elevator:** Alternative oder Variante zum Super Jump, um in der Höhe zu fahren. Noch zu klären: Bedienung (Controller-Taste oder Körper), Höhe und Geschwindigkeit, ob für alle oder nur für die eigene Sicht, Verhältnis zur Freischaltung per X/A (heute `jump/requires_activation`). Setzt auf `jump_boost.gd` und den Settings `jump/*` in Situs Core auf.
 
