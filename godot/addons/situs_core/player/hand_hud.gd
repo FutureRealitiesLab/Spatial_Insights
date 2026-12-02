@@ -27,7 +27,6 @@ func set_entry(key: String, value: String) -> void:
 	else:
 		_entries[key] = value
 	text = "\n\n".join(PackedStringArray(_entries.values()))
-	_place_warning()
 
 
 ## Rote Warnzeile (Lage: Node "Warning" in der Szene); ein leerer Text blendet sie aus.
