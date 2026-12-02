@@ -4,7 +4,7 @@ extends Node
 ##
 ## Jede Brille zeichnet mit dem Trigger (siehe sketch_tool.gd). Der eigene Strich erscheint sofort
 ## lokal, der Server verteilt ihn an alle anderen und hält den Bestand für späte Beitritte.
-## Netz: eigener ENet-Kanal 2 (reliable), Punkte als 6-Byte-Differenzen (stroke_codec.gd).
+## Netz: eigener ENet-Kanal 2 (reliable), Punkte als 7-Byte-Differenzen (stroke_codec.gd).
 
 const Codec := preload("res://addons/situs_core/modules/modul_sketch/stroke_codec.gd")
 const StrokeScript := preload("res://addons/situs_core/modules/modul_sketch/stroke.gd")
@@ -37,6 +37,7 @@ var _clear_button: Button = null
 signal strokes_changed
 
 
+## Liest die Obergrenze, legt die Wurzel für alle Striche an und hängt sich an die Netzsignale.
 func _ready() -> void:
 	max_points = int(ProjectSettings.get_setting("situs_core/sketch/max_points", max_points))
 	add_child(_root)
@@ -53,11 +54,13 @@ func attach_hand(controller: XRController3D, player: Node) -> void:
 
 # ── Zeichnen (lokal) ─────────────────────────────────────────────
 
+## true, wenn eine Verbindung besteht (Server oder Client); sonst wird nur lokal gezeichnet.
 func _online() -> bool:
 	return multiplayer.has_multiplayer_peer() \
 			and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 
+## Beginnt einen eigenen Strich (sofort lokal sichtbar). Die ID enthält die Peer-ID im oberen Teil. Gibt die ID zurück.
 func begin_local(pos: Vector3, color: Color, width: float) -> int:
 	_counter += 1
 	var me := multiplayer.get_unique_id() if _online() else 0
@@ -86,6 +89,7 @@ func add_local(id: int, pos: Vector3, width: float) -> bool:
 	return true
 
 
+## Schließt den eigenen Strich ab (restliche Punkte senden, Mesh zu einer Fläche vereinen).
 func end_local(id: int) -> void:
 	if not _local.has(id):
 		return
@@ -98,6 +102,7 @@ func end_local(id: int) -> void:
 		_srv_end.rpc_id(1, id)
 
 
+## Löscht einen Strich für alle: Server direkt, Client über den Server, offline lokal.
 func request_delete(id: int) -> void:
 	if not strokes.has(id):
 		return
@@ -119,6 +124,7 @@ func clear_all() -> void:
 		_cl_clear.rpc()
 
 
+## Sendet gesammelte Punkte alle SEND_INTERVAL Sekunden; hängt am Server den Button ein.
 func _process(delta: float) -> void:
 	_timer += delta
 	if _timer >= SEND_INTERVAL:
@@ -129,6 +135,7 @@ func _process(delta: float) -> void:
 		_add_server_button()
 
 
+## Schickt die noch nicht gesendeten Punkte eines eigenen Strichs an den Server.
 func _flush(id: int) -> void:
 	var info: Dictionary = _local[id]
 	if info.pending.is_empty():
@@ -141,6 +148,7 @@ func _flush(id: int) -> void:
 
 # ── Bestand ──────────────────────────────────────────────────────
 
+## Legt einen Strich mit seinem ersten Punkt an (lokal, vom Server oder aus dem Snapshot).
 func _create(id: int, owner: int, color: Color, width: float, q0: Vector3i) -> void:
 	if strokes.has(id):
 		return
@@ -152,6 +160,7 @@ func _create(id: int, owner: int, color: Color, width: float, q0: Vector3i) -> v
 	_append(id, [Codec.point(q0, width)])
 
 
+## Hängt Punkte (Vector4i, Rasterwerte) an einen Strich, aktualisiert Mesh und Trefferindex.
 func _append(id: int, qs: Array) -> void:
 	var s: Node3D = strokes.get(id)
 	if s == null:
@@ -169,6 +178,7 @@ func _append(id: int, qs: Array) -> void:
 	strokes_changed.emit()
 
 
+## Entfernt einen Strich lokal samt Trefferindex.
 func _delete(id: int) -> void:
 	var s: Node3D = strokes.get(id)
 	if s == null:
@@ -188,12 +198,14 @@ func _delete(id: int) -> void:
 	strokes_changed.emit()
 
 
+## Entfernt alle Striche lokal (kein Netz).
 func _clear_local() -> void:
 	for id: int in strokes.keys():
 		_delete(id)
 	_local.clear()
 
 
+## Gemeinsames Band-Material je Farbe (Cache), damit gleiche Farben dieselbe Materialinstanz teilen.
 func _material_for(color: Color) -> ShaderMaterial:
 	var key := color.to_html(false)
 	if not _materials.has(key):
@@ -204,6 +216,7 @@ func _material_for(color: Color) -> ShaderMaterial:
 	return _materials[key]
 
 
+## Rotes Material für den berührten Strich (lokale Markierung).
 func _highlight_material() -> ShaderMaterial:
 	if _red_material == null:
 		_red_material = ShaderMaterial.new()
@@ -221,10 +234,12 @@ func set_highlight(id: int, on: bool) -> void:
 
 # ── Treffertest (Löschen) ────────────────────────────────────────
 
+## Rasterzelle (10 cm) eines Weltpunkts im Trefferindex.
 func _cell_of(p: Vector3) -> Vector3i:
 	return Vector3i(floori(p.x / CELL), floori(p.y / CELL), floori(p.z / CELL))
 
 
+## Trägt das Segment i-1..i in die Rasterzellen ein, die es durchläuft.
 func _index_point(s: Node3D, i: int) -> void:
 	var b: Vector3 = s.pts[i]
 	var cells: Array = [_cell_of(b)]
@@ -275,6 +290,7 @@ func query(pos: Vector3, radius: float) -> int:
 # ── Netz ─────────────────────────────────────────────────────────
 
 @rpc("any_peer", "reliable", "call_remote", CHANNEL)
+## Client → Server: neuer Strich. Der Server prüft, dass die ID zur Peer-ID des Absenders passt, und verteilt weiter.
 func _srv_begin(id: int, color: Color, width: float, q0: Vector3i) -> void:
 	if not multiplayer.is_server():
 		return
@@ -288,6 +304,7 @@ func _srv_begin(id: int, color: Color, width: float, q0: Vector3i) -> void:
 
 
 @rpc("any_peer", "reliable", "call_remote", CHANNEL)
+## Client → Server: Punktpaket (Differenzen). Nur der Besitzer darf an einen offenen Strich anhängen.
 func _srv_points(id: int, bytes: PackedByteArray) -> void:
 	if not multiplayer.is_server():
 		return
@@ -302,6 +319,7 @@ func _srv_points(id: int, bytes: PackedByteArray) -> void:
 
 
 @rpc("any_peer", "reliable", "call_remote", CHANNEL)
+## Client → Server: Strich beendet. Danach gilt die Obergrenze.
 func _srv_end(id: int) -> void:
 	if not multiplayer.is_server():
 		return
@@ -317,6 +335,7 @@ func _srv_end(id: int) -> void:
 
 
 @rpc("any_peer", "reliable", "call_remote", CHANNEL)
+## Client → Server: Strich löschen (jeder darf jeden löschen).
 func _srv_delete(id: int) -> void:
 	if not multiplayer.is_server():
 		return
@@ -325,11 +344,13 @@ func _srv_delete(id: int) -> void:
 
 
 @rpc("authority", "reliable", "call_remote", CHANNEL)
+## Server → Clients: Strich beginnt (auch für den Late-Join-Snapshot).
 func _cl_begin(id: int, owner: int, color: Color, width: float, q0: Vector3i) -> void:
 	_create(id, owner, color, width, q0)
 
 
 @rpc("authority", "reliable", "call_remote", CHANNEL)
+## Server → Clients: Punktpaket für einen Strich.
 func _cl_points(id: int, bytes: PackedByteArray) -> void:
 	var s: Node3D = strokes.get(id)
 	if s != null and not s.pts.is_empty():
@@ -337,6 +358,7 @@ func _cl_points(id: int, bytes: PackedByteArray) -> void:
 
 
 @rpc("authority", "reliable", "call_remote", CHANNEL)
+## Server → Clients: Strich beendet.
 func _cl_end(id: int) -> void:
 	var s: Node3D = strokes.get(id)
 	if s != null:
@@ -344,11 +366,13 @@ func _cl_end(id: int) -> void:
 
 
 @rpc("authority", "reliable", "call_remote", CHANNEL)
+## Server → Clients: Strich gelöscht.
 func _cl_delete(id: int) -> void:
 	_delete(id)
 
 
 @rpc("authority", "reliable", "call_remote", CHANNEL)
+## Server → Clients: alle Skizzen gelöscht.
 func _cl_clear() -> void:
 	_clear_local()
 
@@ -389,6 +413,7 @@ func _on_peer_connected(peer: int) -> void:
 
 # ── Server-Oberfläche ────────────────────────────────────────────
 
+## Hängt den Button "Delete all sketches" in das Server-HUD (sobald es existiert).
 func _add_server_button() -> void:
 	var hud := get_tree().root.find_child("ServerHUD", true, false)
 	if hud == null:

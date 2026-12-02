@@ -64,6 +64,7 @@ var _stick_l: Vector2 = Vector2.ZERO
 var _stick_r: Vector2 = Vector2.ZERO
 
 
+## Verbindet Controller-Signale, holt die HUD-Schilder aus der Szene und hängt das Zeichenwerkzeug an.
 func _ready() -> void:
 	$XRCamera3D.make_current()
 	if has_node("LeftHand"):
@@ -121,6 +122,7 @@ func _update_fps(delta: float) -> void:
 		set_hud_entry("fps", "FPS %d  (%.1f ms)" % [roundi(1.0 / _frame_time), _frame_time * 1000.0])
 
 
+## Trigger ohne Server aktiviert den Standalone-Modus, Y/B schaltet dort die Szene weiter.
 func _on_button(button_name: String) -> void:
 	# Standalone nur per Trigger und ohne Server-Verbindung (nicht schon beim Auflegen eines Daumens)
 	if button_name == "trigger_click" and not NetworkManager.client_connected_flag and not SceneManager.standalone_mode:
@@ -146,6 +148,7 @@ func _on_jump_hold_start(button_name: String, hand_index: int) -> void:
 	_hold_time = 0.0
 
 
+## Sprungtaste losgelassen: Long-Press endet, HUD zurücksetzen.
 func _on_hand_released(button_name: String, hand_index: int) -> void:
 	if button_name != SitusSettings.get_jump_button() or hand_index != _hold_hand:
 		return
@@ -153,6 +156,7 @@ func _on_hand_released(button_name: String, hand_index: int) -> void:
 	_update_jump_hud()
 
 
+## Zählt die Haltezeit der Sprungtaste hoch und schaltet Super Jump bei Erreichen ein oder aus.
 func _update_jump_hold(delta: float) -> void:
 	if _hold_hand < 0:
 		return
@@ -167,6 +171,7 @@ func _update_jump_hold(delta: float) -> void:
 	_update_jump_hud()
 
 
+## Schreibt Zustand, Bedienhinweis, Fortschrittsbalken und rote Warnung in die HUDs.
 func _update_jump_hud() -> void:
 	if _huds.is_empty():
 		return
@@ -239,14 +244,17 @@ func _update_boost(delta: float) -> void:
 	global_position.y += _boost.step(delta)
 
 
+## Merkt sich den linken Thumbstick (Bewegung).
 func _on_left_stick(_action: String, value: Vector2) -> void:
 	_stick_l = value
 
 
+## Merkt sich den rechten Thumbstick (Drehung).
 func _on_right_stick(_action: String, value: Vector2) -> void:
 	_stick_r = value
 
 
+## Pro Frame: Boost-Sprung, Long-Press, Bildrate im HUD, Sprung-Erkennung und Controller-Blitz.
 func _process(delta: float) -> void:
 	_update_boost(delta)
 	_update_jump_hold(delta)
@@ -300,6 +308,7 @@ func _update_hand_visuals(delta: float) -> void:
 				mesh.set_surface_override_material(0, _flash_mat if flashing else _hand_mat)
 
 
+## Bewegung und Senden der eigenen Pose an den Server (mit SEND_RATE).
 func _physics_process(delta: float) -> void:
 	_send_timer += delta
 	if _send_timer >= SEND_RATE:
@@ -341,6 +350,7 @@ func _detect_jump(delta: float) -> void:
 		_jump_crouched = false  # wieder aufgestanden oder zu lange unten
 
 
+## Thumbstick-Bewegung und Drehung. Entfällt, wenn modul_sketch den Stick für die Strichstärke braucht.
 func _do_locomotion(delta: float) -> void:
 	# Mit dem Sketch-Modul gehört der Stick der Strichstärke. Fliegen und Drehen sind geparkt.
 	if has_node("/root/SketchManager"):
@@ -369,6 +379,7 @@ func _do_locomotion(delta: float) -> void:
 		rotate_y(deg_to_rad(-turn * rotation_speed * delta))
 
 
+## Hält den Spieler innerhalb der Spielfläche (Node XRWalkArea).
 func _clamp_to_walk_area() -> void:
 	var walk_area := get_tree().root.find_child("XRWalkArea", true, false) as MeshInstance3D
 	if not walk_area or not walk_area.mesh is PlaneMesh:
@@ -381,6 +392,7 @@ func _clamp_to_walk_area() -> void:
 	global_position.z = clamp(global_position.z, center.z - half_z, center.z + half_z)
 
 
+## Schickt Kopf- und Controller-Posen an den Server (Avatar der anderen).
 func _broadcast_position() -> void:
 	if not multiplayer.has_multiplayer_peer():
 		return
