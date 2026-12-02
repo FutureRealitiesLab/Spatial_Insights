@@ -7,9 +7,10 @@ extends Node3D
 ## rot, und der Grip löscht ihn (für alle).
 
 ## Spitze (Kugel) am vorderen Ende des Stabs. Der Stab sitzt 10 cm hinter dem Griffpunkt.
-const TIP_OFFSET := Vector3(0.0, 0.0, 0.02)
-const ROD_Z_FROM := 0.025     # vorderes Ende des Stabs (lokal, Meter)
-const ROD_Z_TO := 0.175       # hinteres Ende
+const ROD_TILT_DEG := 4.0    # Stab um die x-Achse gekippt: Unterkante etwas nach vorn (in Zeigerichtung)
+const ROD_CENTER := Vector3(0.0, 0.0, 0.10)
+const ROD_HALF_LENGTH := 0.075
+const TIP_OFFSET := Vector3(0.0, 0.005, 0.02)
 const ROD_RADIUS := 0.02      # halbe Stabdicke, Berührradius
 const ROD_SAMPLES := 6
 const MIN_WIDTH := 0.002
@@ -93,8 +94,9 @@ func _process(delta: float) -> void:
 ## Strich, den der Stab gerade berührt, sonst 0.
 func _rod_hit() -> int:
 	for k in range(ROD_SAMPLES):
-		var z := lerpf(ROD_Z_FROM, ROD_Z_TO, float(k) / (ROD_SAMPLES - 1))
-		var id: int = _manager.query(_controller.global_transform * Vector3(0.0, 0.0, z), ROD_RADIUS)
+		var t := lerpf(-ROD_HALF_LENGTH, ROD_HALF_LENGTH, float(k) / (ROD_SAMPLES - 1))
+		var axis := Basis(Vector3.RIGHT, deg_to_rad(ROD_TILT_DEG)) * Vector3(0.0, 0.0, 1.0)
+		var id: int = _manager.query(_controller.global_transform * (ROD_CENTER + axis * t), ROD_RADIUS)
 		if id != 0:
 			return id
 	return 0
