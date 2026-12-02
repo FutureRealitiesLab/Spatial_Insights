@@ -7,8 +7,8 @@ Alle Brillen zeichnen mit dem Trigger in ihrer Spielerfarbe, alle sehen alle Str
 | Eingabe | Wirkung |
 |---|---|
 | Trigger halten | zeichnen (beide Hände) |
-| Thumbstick links/rechts | Strichstärke 2 bis 50 mm (Kugel an der Spitze zeigt sie, HUD zeigt mm) |
-| Kugel berührt Strich | Strich wird rot, "press grip button for delete" |
+| Thumbstick links/rechts | Strichstärke 2 bis 50 mm, auch während des Strichs (Kugel vor dem Stab zeigt sie, HUD zeigt mm) |
+| Stab (Controller-Quader) berührt Strich | Strich wird rot, "press grip button for delete" |
 | Grip | berührten Strich für alle löschen |
 | Server-Button *Delete all sketches* | alle Skizzen löschen |
 
@@ -22,7 +22,11 @@ Mit dem Modul sind Thumbstick-Drehung und -Fliegen (nur Standalone) geparkt.
 | `sketch_tool.gd` | Werkzeug je Controller: Kugel, Zeichnen, Stärke, Löschen |
 | `stroke.gd` | Ein Strich als Band, wächst in Blöcken zu 96 Punkten, danach ein Drawcall |
 | `sketch_band.gdshader` | Unbeleuchtetes Band zur Kamera gedreht (pro Auge), Querverlauf Mitte hell, Rand dunkel |
-| `stroke_codec.gd` | Punkte auf 0,5-mm-Raster, Differenzen als `int16` (6 Byte je Punkt) |
+| `stroke_codec.gd` | Punkte auf 0,5-mm-Raster, Differenzen als `int16` plus Strichstärke als `uint8` (7 Byte je Punkt) |
+
+## Lage von Stab und Kugel
+
+Der Stab ist die Node `ControllerMesh` am Controller in `player/xr_player.tscn` (Lage, Neigung, Größe im 3D-Editor einstellbar). `sketch_tool.gd` liest sie: Die Kugel sitzt mit der Mitte `Radius + TIP_GAP` (1 cm) vor dem vorderen Stabende, in Stabrichtung, und wandert mit der Stärke. Die Berührung prüft der Stab entlang seiner Länge (6 Messpunkte).
 
 ## Netz
 
@@ -34,4 +38,4 @@ Autoload `SketchManager` (`plugin.gd` trägt ihn ein, solange der Ordner existie
 
 ## Test
 
-Der Ablauf Zeichnen, Server, Late Join, Treffertest und Löschen ist headless mit drei Prozessen geprüft (Server, Zeichner, später Beitretender). Die Darstellung auf der Brille ist noch nicht geprüft: Bandbreite des Shaders, Lage der Spitze (`TIP_OFFSET` in `sketch_tool.gd`), Framerate bei vielen Strichen.
+Der Ablauf Zeichnen, Server, Late Join, Treffertest und Löschen ist headless mit drei Prozessen geprüft (Server, Zeichner, später Beitretender). Auf der Brille mit einer Person getestet (Band, Trennung der Striche, Late Join, Löschen). Offen: mehrere Brillen gleichzeitig, Framerate bei vielen Strichen.

@@ -184,7 +184,7 @@ func _update_jump_hud() -> void:
 	set_hud_entry("jump", text)
 	var warning := ""
 	if _jump_unlocked:
-		warning = "WARNING: Super Jump may cause dizziness\nor fear of heights.\nCrouch, then jump."
+		warning = "WARNING: Super Jump \nmay cause dizziness\nor fear of heights.\nCrouch, then jump."
 	for hud in _huds:
 		hud.set_warning(warning)
 
