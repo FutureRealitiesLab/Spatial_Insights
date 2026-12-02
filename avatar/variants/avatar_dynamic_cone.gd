@@ -341,7 +341,9 @@ func _apply_ring_colors() -> void:
 		var ring_color := _base_color
 		if color_gradient:
 			ring_color = _base_color.darkened(gradient_darken * (1.0 - t))
-		_rings[i].set_surface_override_material(0, _make_material(ring_color, flat_rings, 0.7, 0.0))
+		var ring_mat := _make_material(ring_color, flat_rings, 0.7, 0.0)
+		ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # Ringe von innen und außen sichtbar
+		_rings[i].set_surface_override_material(0, ring_mat)
 
 
 ## Material für alle Teile. unshaded = flache Darstellung ohne Beleuchtung (beidseitig sichtbar).

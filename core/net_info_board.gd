@@ -42,7 +42,7 @@ func _update() -> void:
 	var attempts: int = NetworkManager.reconnect_attempts
 	var lines: PackedStringArray = []
 	lines.append("No connection")
-	if NetworkManager.searching:
+	if NetworkManager.searching or SitusSettings.get_discovery():
 		lines.append("Searching for server ...")
 	else:
 		lines.append("%s : %d" % [NetworkManager.server_ip, NetworkManager.PORT])

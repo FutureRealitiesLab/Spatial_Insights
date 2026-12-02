@@ -54,7 +54,7 @@ var _jump_crouch_min: float = 0.0
 var _jump_cool: float = 0.0
 ## Super Jump freigeschaltet (Setting jump/requires_activation: erst per Long-Press)
 var _jump_unlocked: bool = true
-var _hud: Label3D = null            # kleines HUD am linken Controller (nur lokal)
+var _huds: Array = []              # kleine HUDs an beiden Controllern (nur lokal), zeigen dasselbe
 var _hold_hand: int = -1            # Hand, deren Sprungtaste gerade gehalten wird (-1 = keine)
 var _hold_time: float = 0.0
 var _frame_time: float = 0.0        # geglättete Frame-Dauer für die FPS-Anzeige
@@ -85,18 +85,26 @@ func _ready() -> void:
 		$RightHand.button_released.connect(_on_hand_released.bind(1))
 		$RightHand.button_pressed.connect(_on_jump_hold_start.bind(1))
 	_jump_unlocked = not SitusSettings.get_jump_requires_activation()
-	if has_node("LeftHand"):
-		_hud = HandHud.new()
-		$LeftHand.add_child(_hud)
-		_hud.set_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
-		if SitusSettings.get_jump_enabled() and SitusSettings.get_jump_requires_activation():
-			_update_jump_hud()
+	for hand_name in ["LeftHand", "RightHand"]:
+		if has_node(hand_name):
+			var hud := HandHud.new()
+			get_node(hand_name).add_child(hud)
+			_huds.append(hud)
+	set_hud_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
+	set_hud_entry("color", "X/A: new color")
+	var sketch := get_node_or_null("/root/SketchManager")   # optionales Modul modul_sketch
+	if sketch != null:
+		for hand_name in ["LeftHand", "RightHand"]:
+			if has_node(hand_name):
+				sketch.attach_hand(get_node(hand_name), self)
+	if SitusSettings.get_jump_enabled():
+		_update_jump_hud()
 
 
-## Eintrag im HUD am linken Controller setzen (leerer Text entfernt ihn); für Projekte.
+## Eintrag in den HUDs beider Controller setzen (leerer Text entfernt ihn); für Projekte.
 func set_hud_entry(key: String, text: String) -> void:
-	if _hud != null:
-		_hud.set_entry(key, text)
+	for hud in _huds:
+		hud.set_entry(key, text)
 
 
 ## Geglättete Bildrate im HUD (gleitender Mittelwert über etwa eine halbe Sekunde).
@@ -119,19 +127,15 @@ func _on_button(button_name: String) -> void:
 		SceneManager.advance_scene()
 
 
-## Sprungtaste (Setting Situs Core -> Jump -> Button) auf beiden Controllern. Muss der Super
-## Jump erst freigeschaltet werden, entscheidet die Dauer (siehe _on_jump_hold_start), sonst
-## springt schon das Drücken.
+## Die Sprungtaste löst keinen Sprung mehr aus, sie schaltet den Super Jump nur frei (siehe
+## _on_jump_hold_start). Gesprungen wird körperlich (Hocke, Hochspringen).
 ## ax_touch (X links, A rechts) würfelt die eigene Spielerfarbe neu, alle sehen sie.
 func _on_hand_button(button_name: String) -> void:
-	if button_name == SitusSettings.get_jump_button() and not SitusSettings.get_jump_requires_activation():
-		start_boost()
 	if button_name == "ax_touch":
 		NetworkManager.request_random_color()
 
 
-## Long-Press-Logik: kurz tippen = springen (wenn freigeschaltet), lange halten = Super Jump
-## ein- oder ausschalten.
+## Long-Press-Logik: lange halten schaltet den Super Jump ein oder aus.
 func _on_jump_hold_start(button_name: String, hand_index: int) -> void:
 	if button_name != SitusSettings.get_jump_button() or not SitusSettings.get_jump_requires_activation():
 		return
@@ -143,8 +147,6 @@ func _on_hand_released(button_name: String, hand_index: int) -> void:
 	if button_name != SitusSettings.get_jump_button() or hand_index != _hold_hand:
 		return
 	_hold_hand = -1
-	if _jump_unlocked:
-		start_boost()
 	_update_jump_hud()
 
 
@@ -163,7 +165,7 @@ func _update_jump_hold(delta: float) -> void:
 
 
 func _update_jump_hud() -> void:
-	if _hud == null:
+	if _huds.is_empty():
 		return
 	var button := SitusSettings.get_jump_button()
 	if button.begins_with("by_"):
@@ -176,7 +178,12 @@ func _update_jump_hud() -> void:
 	if _hold_hand >= 0 and _hold_time > 0.25:
 		var filled := clampi(int(_hold_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
 		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
-	_hud.set_entry("jump", text)
+	set_hud_entry("jump", text)
+	var warning := ""
+	if _jump_unlocked:
+		warning = "WARNING: Super Jump may cause dizziness\nor fear of heights.\nCrouch, then jump."
+	for hud in _huds:
+		hud.set_warning(warning)
 
 
 ## Zeigt Hand, Aktionsname der Taste und das aktive Controller-Profil (OpenXR) im Blickfeld.
@@ -332,6 +339,9 @@ func _detect_jump(delta: float) -> void:
 
 
 func _do_locomotion(delta: float) -> void:
+	# Mit dem Sketch-Modul gehört der Stick der Strichstärke. Fliegen und Drehen sind geparkt.
+	if has_node("/root/SketchManager"):
+		return
 	# Im Multiplayer (mit Server verbunden): KEINE Thumbstick-Bewegung erlaubt!
 	# Verhindert Virtual/Physical Offset in Co-located VR – Besucher bewegen sich rein physisch.
 	# Nur im Offline- / Standalone-Modus für Einzelnutzer aktiv.

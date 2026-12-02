@@ -68,8 +68,8 @@ signal server_found(ip: String)
 func _process(delta: float) -> void:
 	if searching:
 		_search_timer -= delta
-		# Antwortet die feste IP, muss nicht weiter gewartet werden.
-		if _search_timer <= 0.0 or _discovery.servers.has(SitusSettings.get_server_ip()):
+		# Sobald ein Server antwortet, muss nicht weiter gewartet werden.
+		if _search_timer <= 0.0 or not _discovery.servers.is_empty():
 			_finish_search()
 		return
 	if not _reconnect_pending or not _is_client or client_connected_flag:
@@ -137,13 +137,14 @@ func _attempt() -> void:
 		_do_connect()
 
 
-## Wählt aus den Antworten: die feste IP, sonst den ersten Server, sonst die feste IP als Rückfall.
+## Wählt aus den Antworten den ersten gefundenen Server (nach IP sortiert). Nur wenn keiner antwortet,
+## gilt die feste IP als Rückfall.
 func _finish_search() -> void:
 	searching = false
 	var found: Dictionary = _discovery.servers
 	var configured := SitusSettings.get_server_ip()
 	server_ip = configured
-	if not found.is_empty() and not found.has(configured):
+	if not found.is_empty():
 		var ips: Array = found.keys()
 		ips.sort()
 		server_ip = ips[0]
