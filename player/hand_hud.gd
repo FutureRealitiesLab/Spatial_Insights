@@ -30,17 +30,9 @@ func set_entry(key: String, value: String) -> void:
 	_place_warning()
 
 
-## Rote Warnzeile unter den Einträgen; ein leerer Text blendet sie aus.
+## Rote Warnzeile (Lage: Node "Warning" in der Szene); ein leerer Text blendet sie aus.
 func set_warning(value: String) -> void:
 	if _warning == null:
 		return
 	_warning.text = value
 	_warning.visible = not value.is_empty()
-	_place_warning()
-
-
-## Die Warnzeile hängt direkt unter dem letzten Eintrag (in der Richtung der Zeilen).
-func _place_warning() -> void:
-	if _warning == null or not _warning.visible:
-		return
-	_warning.position = Vector3(0.0, -get_aabb().size.y - 0.012, 0.0)
