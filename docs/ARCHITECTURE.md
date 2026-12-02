@@ -9,6 +9,7 @@ Vertiefung zur [README](../README.md) (dort steht das Systemdiagramm). Hier steh
 - [Bandbreite](#bandbreite)
 - [Designpunkte](#designpunkte)
 - [Messungen](#messungen)
+- [Godot-Seite: Autoloads, Kanäle, Zustand](#godot-seite-autoloads-kanäle-zustand)
 - [Situs Core und dieses Projekt](#situs-core-und-dieses-projekt)
 
 ## Grundentscheidung
@@ -70,6 +71,23 @@ Hebel: Auflösung senken, Sende-Hz senken, zstd (Felder komprimieren oft 2 bis 5
 Danach eingebaut: zwei Frames in Flight je Client. Neu messen steht in [plan.md](plan.md).
 
 **Kugeln (20 000 Partikel, PC):** Scheinkugeln brachten dieselben FPS wie Netzkugeln und führten zu Darstellungsfehlern, wurden entfernt. Gebündeltes Übergeben der Positionen brachte nichts (1,2 ms gegen 0,9 ms). Farben werden nur bei Änderung übergeben (1,6 auf 0,9 ms).
+
+## Godot-Seite: Autoloads, Kanäle, Zustand
+
+| Autoload | Aufgabe |
+|---|---|
+| `GameState`, `NetworkManager`, `SceneManager` | Situs Core: Modus, ENet, Szenen |
+| `SketchManager` | Situs-Modul: gemeinsames Zeichnen (ENet-Kanal 2) |
+| `DataChannel` | `modul_data_channel`: Simulationsframes Server → Clients (ENet-Kanal 1) |
+| `SimulationRelay` | Quelle aller Frames, Rollen Server/Client/Direct, Freeze, Clear, **View-Settings** |
+
+**View-Settings** (`SimulationRelay.view_settings`) sind der Zustand, den der Server für alle vorgibt und der beim Late Join mitgeschickt wird. Schlüssel: `show_boxes`, `preset`, `gradient`, `palette`, `range`, `room_offset`, `room_yaw`. Der Server setzt sie über `set_view_setting()`, der Client bekommt sie per RPC (`view_setting_changed`), die Szene (`simulation_scene.gd`) wendet sie an `scene_view.gd` an. Neue gemeinsame Einstellung: Schlüssel hier eintragen, in `_on_view_setting_changed` behandeln, Server-Bedienung in `simulation_scene.gd`.
+
+**Eigene RPCs und Signale** in `SimulationRelay`: `_rpc_frozen` (Freeze), `_rpc_clear` (Clear, Signal `frames_cleared`), `_rpc_view_settings`. Frames laufen nicht über RPCs, sondern über `DataChannel`.
+
+**Raum und Daten:** `scene_view.gd` setzt den Knoten `Plot` (dreht MATLAB-z nach oben, wendet `room_rotation_deg` und die Server-Lage `room_offset`/`room_yaw` an). Boden, Rahmen und alle Ebenen hängen unter `Plot`, bewegen sich also gemeinsam. Die Position der Daten im Raum kommt aus der Spatial Box des Absenders.
+
+**Server-Bedienung** (`simulation_scene.gd`): Tasten und Buttons für Freeze (F), Boxen (B), Clear (C), Farbvorlage (R), Farbmenü (M, `color_panel.gd`), Raum-Menü (T, `room_panel.gd`).
 
 ## Situs Core und dieses Projekt
 

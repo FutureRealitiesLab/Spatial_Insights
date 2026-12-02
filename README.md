@@ -6,6 +6,7 @@
 
 ## Inhalt
 
+- [Übergabe an einen neuen Rechner oder Chat](docs/HANDOVER.md)
 - [Worum es geht](#worum-es-geht)
 - [Systemarchitektur](#systemarchitektur)
 - [Ordnerstruktur](#ordnerstruktur)
@@ -62,6 +63,7 @@ Spatial_Insights/
 ├── README.md                    Überblick und Schnellstart (diese Datei)
 ├── CHANGELOG.md                 Versionen und Änderungen
 ├── docs/
+│   ├── HANDOVER.md              Übergabe für neuen Rechner oder Chat
 │   ├── INSTALL.md               Rechner einrichten, Export, Firewall
 │   ├── MATLAB.md                Senden, Magics, Demos, udpDemo
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
@@ -85,7 +87,8 @@ Spatial_Insights/
 │   ├── modul_data_channel/         Datenkanal Server zu Clients
 │   └── addons/situs_core/          Situs Core (git subtree, nicht ändern)
 └── tools/
-    └── setup_android.ps1        richtet einen Rechner für den APK-Export ein
+    ├── setup_android.ps1        richtet einen Rechner für den APK-Export ein
+    └── debug.keystore           gemeinsamer Debug-Schlüssel (alle Rechner signieren gleich)
 
 (nicht im Repo, HTW-Cloud: Spatial Insights / Simulation VR Workshop / matlab-udp/)
 ├── udp/                         udpOpen, udpSend, udpDemo, PROTOCOL.md, ...
@@ -151,6 +154,7 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 
 | Dokument | Inhalt |
 |---|---|
+| [docs/HANDOVER.md](docs/HANDOVER.md) | **Übergabe:** Stand, Arbeitsweise, neuer Rechner, Signierschlüssel, Stolperstellen |
 | [docs/INSTALL.md](docs/INSTALL.md) | Rechner einrichten, Firewall, APK-Export, PC-Start |
 | [docs/MATLAB.md](docs/MATLAB.md) | Senden, Magics, Paketformat, 16 Demos, `udpDemo`, `mycel3d` |
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |

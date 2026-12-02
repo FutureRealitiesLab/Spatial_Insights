@@ -70,7 +70,7 @@ Das Skript `tools/setup_android.ps1` richtet den Rechner für den Android-Export
 | **Godot-Export-Vorlagen 4.7.2** | Basis jedes Exports. Für die Brille zählt `android_source.zip` | godot-builds auf GitHub |
 | **Android-Build-Vorlage** im Projekt (`godot/android/build`) | Das Gradle-Projekt, in das Godot Spiel und Plugins einsetzt | Aus den Export-Vorlagen entpackt |
 | **Godot OpenXR Vendors 5.1.0** (`godot/addons/godotopenxrvendors`) | Bindet die HTC-Brillen über OpenXR auf Android an | GitHub (GodotVR) |
-| **Debug-Keystore** | Signiert die Debug-APK, ohne Signatur lässt sie sich nicht installieren | Mit `keytool` erzeugt |
+| **Debug-Keystore** | Signiert die Debug-APK, ohne Signatur lässt sie sich nicht installieren. Alle Rechner nutzen **denselben** Schlüssel (`tools/debug.keystore`, wird nach `%APPDATA%\Godot\keystores\` kopiert), damit sich APKs auf den Brillen mit `adb install -r` überinstallieren lassen, egal wo sie gebaut wurden | Repo, nur wenn die Datei fehlt mit `keytool` erzeugt |
 | **Godot-Editor-Einstellungen** | Trägt Java-Pfad, SDK-Pfad und Keystore ein, damit der Export sie findet | `%APPDATA%\Godot\editor_settings-4.7.tres` |
 
 **Was manuell bleibt (das Skript tut es nicht):**
@@ -131,4 +131,4 @@ Godot --headless --path godot --export-release "PC" build/spatial_insights_pc.ex
 - OpenXR ist am PC per Feature-Override ausgeschaltet, die App startet auch bei laufendem SteamVR im Menü.
 - Firewall: UDP 7777 (Server, Brillen und PC-Clients) und UDP 4242 (MATLAB sendet an den Server-PC). Beim Einzelspieler (nur lokal) muss MATLAB an `127.0.0.1` senden, mit Häkchen *Für andere im LAN öffnen* an die LAN-IP.
 - Startparameter überspringen das Menü: `spatial_insights_pc.exe -- --server`, `-- --client=192.168.0.10`, `-- --solo`.
-- Tasten: Leertaste Boost-Sprung (Spieler), F Freeze (Server), F3 Overlay, C Colormap.
+- Tasten: Leertaste Boost-Sprung (Spieler), F Freeze, C Clear, R Colormap, B Boxen, M Farbmenü, T Raum-Menü (Server), F3 Overlay.

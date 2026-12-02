@@ -107,8 +107,17 @@ if (-not (Test-Path (Join-Path $plugin "plugin.gdextension"))) {
 
 # 6. Debug-Keystore
 $ks = Join-Path $env:APPDATA "Godot\keystores\debug.keystore"
+# Alle Rechner nutzen denselben Debug-Keystore aus dem Repo (tools\debug.keystore). Nur so laesst sich
+# eine APK auf der Brille per "adb install -r" aktualisieren, egal auf welchem Rechner sie gebaut wurde.
+# Der Schluessel ist ein Debug-Schluessel (Passwort "android") und kein Geheimnis.
+$sharedKs = Join-Path $PSScriptRoot "debug.keystore"
 if (-not (Test-Path $ks)) {
     New-Item -ItemType Directory -Force (Split-Path $ks) | Out-Null
+}
+if ((Test-Path $sharedKs) -and -not (Test-Path $ks)) {
+    Copy-Item $sharedKs $ks
+} elseif (-not (Test-Path $ks)) {
+    Write-Warning "tools\debug.keystore fehlt, erzeuge einen neuen Schluessel (APKs anderer Rechner lassen sich dann nicht ueberinstallieren)."
     & (Join-Path $jdk "bin\keytool.exe") -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore $ks -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12 | Out-Null
 }
 
