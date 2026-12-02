@@ -29,7 +29,7 @@ func _process(_delta: float) -> void:
 		"Session:       %d" % r.session_id,
 		"Magic:         %s   Frame: %d" % [r.last_magic, r.last_frame_id],
 		"Layers:        %s" % ", ".join(v.layers.keys()),
-		"Colormap:      %s (set by server, C)" % v.colormap_name(),
+		"Colormap:      %s (set by server, R)" % v.colormap_name(),
 	]
 	if r.has_method("extra_lines"):
 		lines.append_array(r.extra_lines())

@@ -49,8 +49,8 @@ flowchart LR
 | Rolle | Aufgabe |
 |---|---|
 | **MATLAB** | rechnet, quantisiert, zerlegt in Datagramme (bis 65 kB), sendet pro Frame und Magic |
-| **Server** | setzt Frames zusammen, behält pro Magic den neuesten, verteilt per ENet an alle Clients, hält Freeze, Farben, Late-Join-Cache |
-| **Brille / PC-Client** | zeigt Frames als Textur oder Instanzen, bewegt sich im Raum, sieht die anderen Avatare |
+| **Server** | setzt Frames zusammen, behält pro Magic den neuesten, verteilt per ENet an alle Clients, hält Freeze, Farben, Skizzen, Late-Join-Cache |
+| **Brille / PC-Client** | zeigt Frames als Textur oder Instanzen, bewegt sich im Raum, sieht die anderen Avatare, zeichnet gemeinsame Skizzen |
 | **Direktmodus** | eine Brille ohne Server empfängt MATLAB selbst per UDP |
 
 Begründung und Messwerte: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -67,6 +67,7 @@ Spatial_Insights/
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
 │   ├── ARCHITECTURE.md          Entscheidungen, Bandbreite, Messungen
 │   ├── plan.md                  offene Aufgaben
+│   ├── plan_phase1.md           Phase 1: Interface, Sketching, Serversuche (Entscheidungen, Stand)
 │   ├── plan_pc_versionen.md     PC-Einstiege (Client, Einzelspieler, Server)
 │   ├── ARCHIVE.md               Veraltetes, Erledigtes, Verworfenes
 │   └── ai-chat-log.md           Arbeitsprotokoll mit KI
@@ -132,10 +133,16 @@ Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P
 |---|---|
 | Maus (Server): links ziehen / rechts ziehen / Rad | drehen / verschieben / zoomen |
 | `F` | Freeze für alle |
-| `B`, `C`, `M` | Rahmen, Farbvorlage, Farbmenü |
+| `B` | Rahmen der Spatial Boxes für alle ein oder aus |
+| `C` | Clear: den aktuellen letzten Frame bei allen löschen |
+| `R` | nächste Farbvorlage (Rainbow, Hot, ...) für alle |
+| `M` | Farbmenü |
 | `F3` | Overlay (Pakete/s, Frames/s, Verworfen, Magic, Ebenen, Rolle) |
-| Brille: A/X antippen | neue Spielerfarbe |
+| Brille: X/A lange halten | Super Jump freischalten oder ausschalten |
 | Brille: Hinknien, schnell aufstehen | Boost-Sprung (nach Freischalten) |
+| Brille: Y/B antippen | neue Spielerfarbe |
+| Brille: Trigger halten | im Raum zeichnen (Spielerfarbe, alle sehen es) |
+| Brille: Stick links/rechts, Grip | Strichstärke, berührten Strich löschen |
 
 Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bedienung).
 
@@ -148,6 +155,7 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Warum so gebaut, Bandbreite, Messungen |
 | [docs/plan.md](docs/plan.md) | offene Aufgaben |
+| [docs/plan_phase1.md](docs/plan_phase1.md) | Phase 1: Interface, Sketching, Serversuche |
 | [docs/plan_pc_versionen.md](docs/plan_pc_versionen.md) | PC-Versionen |
 | [docs/ARCHIVE.md](docs/ARCHIVE.md) | Veraltetes (SteamVR-Betrachter, alte Tests) |
 | [godot/modul_data_channel/README.md](godot/modul_data_channel/README.md) | Datenkanal |
@@ -155,4 +163,4 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 
 ## Stand
 
-Godot 4.7, GL-Compatibility-Renderer (PC und Brille), Situs Core als Host, Version 1.261125.09. Drei bis sieben Brillen getestet, Messung mit 7 Brillen am Kabel: 15,8 von 16,9 Frames/s je Brille bei 3,4 MB/s. Offen: Messungen mit 8 Brillen und zwei Frames in Flight, PC-Versionen, Buffer-File (Offline-Wiedergabe), Greifen und Skalieren der Simulationskörper. Siehe [docs/plan.md](docs/plan.md).
+Godot 4.7, GL-Compatibility-Renderer (PC und Brille), Situs Core als Host, Version 1.261202.10. Drei bis sieben Brillen getestet, Messung mit 7 Brillen am Kabel: 15,8 von 16,9 Frames/s je Brille bei 3,4 MB/s. Phase 1 (Interface am Controller, Super Jump nur nach Freischalten, kollaboratives Sketching, Serversuche ohne feste IP, Clear am Server) ist umgesetzt und in Brillentests mit einer Brille nachgebessert. Offen: Test mit mehreren Brillen, Messungen mit 8 Brillen und zwei Frames in Flight, PC-Versionen, Buffer-File (Offline-Wiedergabe), Greifen und Skalieren der Simulationskörper. Siehe [docs/plan.md](docs/plan.md).

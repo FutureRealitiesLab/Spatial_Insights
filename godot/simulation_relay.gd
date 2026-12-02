@@ -20,6 +20,8 @@ extends Node
 signal frame_received(magic: String, info: Dictionary, payload: PackedByteArray)
 ## Freeze wurde ein- oder ausgeschaltet (lokal oder vom Server).
 signal frozen_changed(frozen: bool)
+## Das aktuelle Bild wurde geloescht (lokal oder vom Server).
+signal frames_cleared
 ## Eine Darstellungs-Einstellung hat sich geaendert (lokal oder vom Server).
 signal view_setting_changed(key: String, value: Variant)
 
@@ -145,6 +147,28 @@ func set_frozen(value: bool) -> void:
 
 func toggle_frozen() -> void:
 	set_frozen(not frozen)
+
+
+## Loescht den aktuellen letzten Frame bei allen (Server und Direkt-Instanz). Neue Frames
+## erscheinen danach wieder, Late Joiner bekommen keinen alten Stand mehr.
+func clear_frames() -> void:
+	if role != Role.SERVER and role != Role.DIRECT:
+		return
+	if role == Role.SERVER:
+		DataChannel.clear_all()
+		_rpc_clear.rpc()
+	_apply_clear()
+
+
+@rpc("authority", "reliable", "call_remote")
+func _rpc_clear() -> void:
+	_apply_clear()
+
+
+func _apply_clear() -> void:
+	_last.clear()
+	print("[SimulationRelay] Frames geloescht")
+	frames_cleared.emit()
 
 
 @rpc("authority", "reliable", "call_remote")

@@ -16,7 +16,8 @@ Stand 2026-12-02. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](AR
 - [ ] Messung mit 7 Brillen und `sim/frames_in_flight=2` wiederholen (ersetzt, Frames/s, Ack). Danach 8 Brillen.
 - [ ] MATLAB-Quelle messen (`myUpdate` und `udpSend`), sie begrenzt die Rate.
 - [ ] Direktmodus auf der Brille: Trigger ohne Server, IP-Hinweis im Raum, MATLAB an die Brillen-IP.
-- [ ] Sprungtaste: Profil `touch_controller`, neuer Standard `trigger_click`. Freischalten per Long-Press prüfen.
+- [ ] Phase 1 mit mehreren Brillen ([plan_phase1.md](plan_phase1.md)): Sketching gleichzeitig und Late Join, Löschen fremder Striche, Framerate bei vielen Strichen, Serversuche ohne feste IP, Clear (`C`) auf allen Brillen. Mit einer Brille ist Phase 1 bereits geprüft und nachgebessert.
+- [ ] Super Jump: Freischalten per Long-Press auf X/A (Standard `ax_touch`, Profil `touch_controller`), Y/B ist die Farbe.
 - [ ] Spatial Box: Rahmen deckungsgleich mit den Daten?
 - [ ] Boost-Sprung: Verlauf (Wurf auf 4 m in 1,2 s, Sinken über 6,8 s) realistisch? Ringsäule bei der zweiten Brille.
 - [ ] Freeze auf mehreren Brillen, auch Late Join während Freeze.
@@ -41,7 +42,7 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 
 - [ ] **Buffer-File (Offline-Playmode):** MATLAB-Frames aufzeichnen und ohne MATLAB abspielen. Record-Button am Server mit Speichern-Dialog, Quelle *Livestream* oder *Buffer-File*, Wiedergabe speist `SimulationRelay` wie UDP, Brillen merken nichts. Soll auch im PC-Solo laufen.
 - [ ] **Simulationskörper greifen, skalieren, rotieren, verschieben**, synchron für alle Brillen, ohne den MATLAB-Strom zu stören.
-- [ ] **Kollaboratives Sketching:** Striche an alle Brillen.
+- [ ] **Sketching ausbauen:** Speichern der Skizzen (kommt mit dem Buffer-File), Farbwahl je Strich, Radiergummi-Modus, Serverliste bei mehreren Servern im LAN ([plan_phase1.md](plan_phase1.md#später-mehrere-server-im-lan)). Das Grundmodul ist umgesetzt.
 - [ ] **PC-Solo als lokaler Server mit First-Person-Ansicht** prüfen ([plan_pc_versionen.md](plan_pc_versionen.md)).
 - [ ] Aggregat-Endbild bei `agg2d`/`agg3d` unter `udpDemo` wiederherstellen.
 
@@ -51,6 +52,7 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 - [ ] Alte App `org.matlabcommtest.viewer*` auf allen Brillen deinstallieren.
 - [ ] Lokale Klone: `git remote set-url origin https://github.com/FutureRealitiesLab/Spatial_Insights.git`.
 - [ ] Tags `v1.0.0` und `v1.1.0` im Situs-Repo setzen, `dist` neu bauen.
+- [ ] Beide Repos pushen (Situs-Core und Spatial_Insights liegen lokal vor GitHub), auch `dist` im Situs-Repo.
 - [ ] WLAN-Setup dokumentieren (eigenes 5/6-GHz-Netz, Energiesparmodus aus).
 
 ## Situs-Seite
@@ -60,7 +62,7 @@ Siehe `docs/plan.md` im Situs-Core-Repo.
 - [ ] `modul_data_channel` als Modul nach Situs übernehmen.
 - [ ] `sim/*`-Einstellungen im Editor sichtbar machen.
 - [ ] Explodierender Ring (Situs-Plan), danach `git subtree pull`.
-- [ ] Avatar-Ringe doppelseitig rendern: Aus der Spielersicht wirken sie einseitig. Im Code ist `CULL_DISABLED` nur für `flat_rings` gesetzt (`avatar_dynamic_cone.gd`), Ursache auf der Brille klären und für alle Ringvarianten erzwingen.
+- [ ] Avatar-Ringe doppelseitig: `CULL_DISABLED` ist jetzt für alle Ringe gesetzt (`avatar_dynamic_cone.gd`), auf der Brille bestätigt? Sonst Ursache klären.
 
 ## Bekannte Fehler
 

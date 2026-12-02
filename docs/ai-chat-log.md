@@ -33,3 +33,17 @@ Zusammenfassungen der Arbeitssitzungen mit Claude: was besprochen, entschieden u
 **Erreicht:** Neue Simulation `mycel3d` und erweitertes `udpDemo` (Steuerfenster, Rotation, Auto-Weiter, Dauer). Serversuche per Broadcast erklärt, Pipeline je Magic nachgezeichnet (Felder über Shader, Punkte und Partikel über MultiMesh). Dokumentation neu gegliedert: README als Überblick, Vertiefungen in `docs/MATLAB.md`, `VIEWER.md`, `ARCHITECTURE.md`, `ARCHIVE.md`, `plan.md` nur noch offen.
 
 **Offen:** leere P-Frames in Godot, Endbild von `agg2d`/`agg3d`, MATLAB-Ordner ins Repo.
+
+## 2026-12-02: Phase 1 (Interface, Sketching, Serversuche)
+
+**Ausgangslage:** Abgleich Repo und Notion-Todos, danach Phase 1 für den Tag: Interface am Controller, kollaboratives Sketching wie Tilt Brush, kleine Änderungen.
+
+**Entschieden**
+- Sketching als Modul `modul_sketch` in Situs Core: unbeleuchtetes Band mit Querverlauf statt Röhre, jeder darf jeden Strich löschen, Server-Button *Delete all sketches*, Stick nur für die Strichstärke, Speichern erst mit dem Buffer-File.
+- Controller-Stab und Interface-Schilder sind Nodes in `xr_player.tscn` und werden im 3D-Editor eingestellt. Bearbeitet wird nur in Situs-Core, nie in der Subtree-Kopie.
+- Tasten: X/A = Super Jump (Long-Press), Y/B = neue Farbe. Server: `C` Clear (letzten Frame löschen), `R` Farbvorlage.
+- Serversuche: der erste gefundene Server gewinnt, die feste IP ist nur der Rückfall.
+
+**Erreicht:** Mehrere Brillentest-Runden mit je neuer APK (bis 1.261202.10). Doku aktualisiert.
+
+**Offen:** Test mit mehreren Brillen, Push beider Repos, mehrere Server im LAN (nur Plan), Speichern der Skizzen.

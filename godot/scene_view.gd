@@ -35,9 +35,9 @@ const BoxOutline := preload("res://box_outline.gd")
 @export var particle_radius: float = 0.04
 @export var outline_path: NodePath
 @export var floor_outline_path: NodePath
-## Start-Vorlage, Index in Colormaps.NAMES (Taste C wechselt).
+## Start-Vorlage, Index in Colormaps.NAMES (Taste R wechselt).
 @export var colormap: int = 0
-## false: Taste C wird hier nicht ausgewertet (die Szene steuert die Farbskala).
+## false: Taste R wird hier nicht ausgewertet (die Szene steuert die Farbskala).
 @export var handle_keys: bool = true
 
 const Colormaps := preload("res://colormaps.gd")
@@ -76,7 +76,7 @@ func _ready() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if handle_keys and event is InputEventKey and event.pressed and event.keycode == KEY_C:
+	if handle_keys and event is InputEventKey and event.pressed and event.keycode == KEY_R:
 		colormap = (colormap + 1) % Colormaps.NAMES.size()
 		preset_name = Colormaps.NAMES[colormap]
 		set_gradient(Colormaps.preset(preset_name))
@@ -229,6 +229,11 @@ func set_show_boxes(value: bool) -> void:
 	for layer: Dictionary in layers.values():
 		if layer.has("frame"):
 			(layer.frame as Node3D).visible = value
+
+
+## Loescht alle Ebenen (Clear vom Server).
+func clear_layers() -> void:
+	_clear()
 
 
 func _clear() -> void:

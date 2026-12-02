@@ -106,7 +106,8 @@ flowchart TD
 
 - Brillen und PC-Clients **suchen den Server im LAN selbst** (UDP-Broadcast, Port 7778). Eine feste IP (`situs_core/network/server_ip`) wird bevorzugt, wenn sie antwortet, und ist der Rückfall.
 - **Firewall am Server-PC:** UDP 7777 (ENet) und 7778 (Suche), dazu 4242, wenn MATLAB auf einem anderen Rechner läuft. Befehle: [INSTALL.md](INSTALL.md).
-- **Freeze** (`F`) hält die Simulation für alle an. Der Server verteilt keine neuen Frames, alle Brillen behalten das letzte Bild, Neuankömmlinge bekommen Zustand und letzten Frame.
+- **Freeze** (`F`) hält die Simulation für alle an. Der Server verteilt keine neuen Frames, alle Brillen behalten das letzte Bild, Neuankömmlinge bekommen Zustand und letzten Frame. **Clear** (`C`) löscht das aktuelle Bild bei allen.
+- **Skizzen** (Modul `modul_sketch` in Situs Core): Striche laufen über ENet-Kanal 2, der Server hält sie und liefert sie beim Beitritt nach. Details: Situs-Core, `modules/modul_sketch/README.md`.
 - Mehrere Absender auf demselben UDP-Port sind nicht vorgesehen, `udpListen` (MATLAB) und der Godot-Empfänger können nicht gleichzeitig auf 4242 hören.
 
 ## Bedienung
@@ -116,15 +117,20 @@ flowchart TD
 | Maus links ziehen / rechts ziehen / Rad (Serveransicht) | drehen / verschieben / zoomen |
 | `F` | Freeze für alle (Server und Direkt-Instanz) |
 | `B` | Rahmen der Spatial Boxes für alle ein oder aus |
-| `C` | nächste Farbvorlage für alle |
+| `C` | Clear: den aktuellen letzten Frame bei allen löschen (Server und Direkt-Instanz) |
+| `R` | nächste Farbvorlage für alle |
 | `M` | Farbmenü (Server) |
 | `F3` | Overlay mit Pakete/s, Frames/s, Frame-Größe, Verworfen, Session, Magic, Ebenen, Rolle, Relay |
 | `Tab` | Netzwerk-Diagnose (Situs Core) |
-| A/X antippen (Brille) | neue zufällige Spielerfarbe |
+| Y/B antippen (Brille) | neue zufällige Spielerfarbe |
+| X/A lange halten (Brille) | Super Jump freischalten oder ausschalten (Balken im HUD, rote Warnung solange er an ist) |
 | Leertaste (PC-Spieler) | Boost-Sprung |
-| Hinknien und schnell aufstehen (Brille) | Boost-Sprung, nach Freischalten per Long-Press (siehe Situs-Core-README) |
+| Hinknien und schnell aufstehen (Brille) | Boost-Sprung, nach Freischalten (die Taste springt nicht) |
+| Trigger halten (Brille, beide Hände) | zeichnen in der Spielerfarbe |
+| Stick links/rechts, Grip (Brille) | Strichstärke (Kugel an der Stabspitze), berührten Strich für alle löschen |
 
-Der Server hat außerdem Buttons für Freeze, Boxen, Farbvorlage und Farbmenü (HUD).
+Der Server hat außerdem Buttons für Freeze, Boxen, Clear, Farbvorlage und Farbmenü sowie *Delete all sketches* (HUD). Die HUD-Zeilen an den Controllern (Super Jump, FPS, Farbe, Strichstärke, Warnung) sind Nodes in `xr_player.tscn` von Situs Core.
+- **Clear** (`C`) löscht den Stand aller Ebenen bei Server und allen Clients und im Late-Join-Cache. Der nächste Frame von MATLAB baut die Ebenen neu auf. Es ist kein Freeze: läuft der Strom weiter, ist das Bild gleich wieder da. Für ein leeres Bild vorher Freeze einschalten.
 
 ## Einstellungen
 

@@ -1,6 +1,6 @@
 # Plan Phase 1: Interface, Sketching, Kleinigkeiten
 
-Stand 2026-12-02, **Vorschlag, noch nicht umgesetzt.** Code liegt im Repo [Situs-Core](https://github.com/FutureRealitiesLab/Situs-Core) (Sketching als Modul `modules/modul_sketch/`), danach `dist` neu bauen und hier `git subtree pull`. Zurück zu [plan.md](plan.md).
+Stand 2026-12-02, **umgesetzt, auf der Brille mit einer Person getestet und nachgebessert (APK 1.261202.10), mit mehreren Brillen noch offen.** Der Rest dieser Datei ist der ursprüngliche Entwurf, die Abschnitte "Entscheidungen" und "Stand" gelten. Code liegt im Repo [Situs-Core](https://github.com/FutureRealitiesLab/Situs-Core) (Sketching als Modul `modules/modul_sketch/`), danach `dist` neu bauen und hier `git subtree pull`. Zurück zu [plan.md](plan.md).
 
 ## Reihenfolge
 
@@ -15,9 +15,9 @@ Stand 2026-12-02, **Vorschlag, noch nicht umgesetzt.** Code liegt im Repo [Situs
 | Interface an beiden Controllern identisch | `HandHud` an beide Hände hängen, ein gemeinsamer Eintragsspeicher |
 | Text linksbündig | `horizontal_alignment = LEFT` |
 | Lage: aus der Längsachse, unter dem Controller | `position` unter den Controller, `billboard` aus, Label entlang der Controller-Achse. Man sieht es erst, wenn man den Controller seitlich dreht. Exportvariablen für Position und Rotation, damit die Lage ohne Neubau auf der Brille einstellbar ist |
-| Sprung nur physisch | Taste löst keinen Sprung mehr aus. Der Long-Press (`by_touch`, 1,2 s, Balken `#`) schaltet nur noch frei, ausgelöst wird per Hocke und Hochspringen. Setting `jump/requires_activation` bleibt |
+| Sprung nur physisch | Taste löst keinen Sprung mehr aus. Der Long-Press (`ax_touch` = X/A, 1,2 s, Balken `#`) schaltet nur noch frei, ausgelöst wird per Hocke und Hochspringen. Setting `jump/requires_activation` bleibt |
 | Rote Warnung beim Aktivieren | rote Zeile unten im HUD, solange der Sprung an ist: "WARNING: Super Jump may cause dizziness or fear of heights. Crouch, then jump." (Text anpassbar, auf Deutsch oder Englisch festlegen) |
-| X/A im Interface | Zeile "X/A: new color". Die Funktion läuft schon (`ax_touch` → `request_random_color` → Server → alle). Nur die Anzeige fehlt |
+| Y/B im Interface | Zeile "Y/B: new color" (`by_touch` → `request_random_color` → Server → alle). X/A ist seit 2026-12-02 der Super Jump (getauscht) |
 | Kugel-Switch (Fake) | im aktuellen Code nicht vorhanden (entfernt in `af0c86e`), nur alte APKs zeigen ihn |
 
 ## 2. Serversuche (`networking/network_manager.gd`)
@@ -83,8 +83,17 @@ Einträge in `MODULE_AUTOLOADS` (`plugin.gd`), Settings `situs_core/sketch/*` (S
 
 - **Situs-Core committet** (nicht gepusht): HUD, Sprung nur körperlich, Serversuche, Ringe, **`modul_sketch`**.
 - **Sketching umgesetzt mit Band statt Röhre:** unbeleuchtetes Band zur Kamera gedreht (pro Auge), Querverlauf Mitte hell und Rand dunkel, damit sich überlagernde Striche trennen. 2 Eckpunkte je Punkt, fertige Striche ein Drawcall. Dokumentation: `modul_sketch/README.md` in Situs-Core.
-- **Headless geprüft:** Zeichnen, Verteilen über den Server, Late Join, Treffertest, Löschen. **Nicht geprüft:** Darstellung und Shader auf Brille und PC, Lage der Kugel (`TIP_OFFSET`), Framerate bei vielen Strichen.
-- **Zum Einbauen hier:** `dist` neu bauen, `git subtree pull`, Autoload `SketchManager` in `godot/project.godot` eintragen (oder Plugin einmal im Editor aktivieren), neu exportieren.
+- **Headless geprüft:** Zeichnen, Verteilen über den Server, Late Join, Treffertest, Löschen. **Nicht geprüft:** Framerate bei vielen Strichen, mehrere Brillen gleichzeitig.
+- **Eingebaut:** Autoload `SketchManager` in `godot/project.godot`, Situs per `git subtree pull` aus `dist`, APK mit dem Preset `Vive_LBE`.
+
+### Brillentest 2026-12-02 (eine Brille) und Änderungen danach
+
+- Band, Trennung der Striche, Late Join und "Searching for server" funktionieren.
+- **Controller und Interface sind Nodes in `xr_player.tscn`** (Situs Core): `ControllerMesh` (Stab, beide Hände exakt 12° geneigt), `Hud` und `Warning` je Hand. Lage und Text stellt man im 3D-Editor ein, nur dort, nicht in der Kopie im Subtree. Die Spitze des Zeichenwerkzeugs liest den Stab von dort.
+- **Kugel** (Strichstärke) sitzt mit der Mitte Radius plus 1 cm vor dem Stabende und wandert mit der Stärke mit. Das Löschen prüft den Stab entlang seiner Länge (6 Messpunkte), nicht die Kugel.
+- **Tasten:** X/A = Super Jump (Long-Press), Y/B = neue Farbe, Trigger = zeichnen, Grip = Strich löschen, Stick links/rechts = Strichstärke (auch während des Zeichnens).
+- **Server:** Shortcuts `F` Freeze, `B` Boxen, `C` Clear (aktuellen letzten Frame bei allen löschen), `R` Farbvorlage, `M` Farbmenü, Button *Delete all sketches*.
+- **Codec:** 7 Byte je Punkt (3 x `int16` plus Strichstärke als `uint8` in 0,25 mm).
 
 ## Später: mehrere Server im LAN
 

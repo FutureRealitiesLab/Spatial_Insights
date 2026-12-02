@@ -41,6 +41,7 @@ func _ready() -> void:
 	SimulationRelay.frozen_changed.connect(_on_frozen_changed)
 	_on_frozen_changed(SimulationRelay.frozen)
 	SimulationRelay.view_setting_changed.connect(_on_view_setting_changed)
+	SimulationRelay.frames_cleared.connect($Plot/View.clear_layers)
 	for key: String in SimulationRelay.view_settings:
 		_on_view_setting_changed(key, SimulationRelay.view_settings[key])
 
@@ -72,8 +73,8 @@ func _process(_delta: float) -> void:
 
 
 ## Taste F (Server und Direkt-Instanz) haelt die Simulation fuer alle an, Taste B blendet die
-## Rahmen der Spatial Boxes fuer alle ein oder aus, Taste C schaltet die Farbskala fuer alle weiter,
-## M zeigt das Farbmenue.
+## Rahmen der Spatial Boxes fuer alle ein oder aus, Taste C loescht den aktuellen letzten Frame
+## fuer alle, Taste R schaltet die Farbskala fuer alle weiter, M zeigt das Farbmenue.
 ## Die Leertaste ist fuer den Boost-Sprung
 ## der PC-Spieler reserviert.
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -84,6 +85,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			KEY_B:
 				SimulationRelay.toggle_view_setting("show_boxes")
 			KEY_C:
+				SimulationRelay.clear_frames()
+			KEY_R:
 				_next_colormap()
 			KEY_M:
 				_toggle_color_panel()
@@ -125,6 +128,8 @@ func _build_freeze_ui() -> void:
 		box.offset_bottom = -12.0
 		_freeze_button = _shortcut_button("Freeze (F)", func(on: bool) -> void: SimulationRelay.set_frozen(on))
 		_boxes_button = _shortcut_button("Boxes (B)", func(on: bool) -> void: SimulationRelay.set_view_setting("show_boxes", on))
+		var clear_button := _shortcut_button("Clear (C)")
+		clear_button.pressed.connect(SimulationRelay.clear_frames)
 		_colormap_button = _shortcut_button("")
 		_colormap_button.pressed.connect(_next_colormap)
 		_build_color_panel()
@@ -132,6 +137,7 @@ func _build_freeze_ui() -> void:
 		colors_button.pressed.connect(_toggle_color_panel)
 		box.add_child(_freeze_button)
 		box.add_child(_boxes_button)
+		box.add_child(clear_button)
 		box.add_child(_colormap_button)
 		box.add_child(colors_button)
 		$DebugLayer.add_child(box)
@@ -175,7 +181,7 @@ func _on_view_setting_changed(key: String, value: Variant) -> void:
 		"preset":
 			$Plot/View.preset_name = str(value)
 			if _colormap_button != null:
-				_colormap_button.text = "Colormap (C): %s" % value
+				_colormap_button.text = "Colormap (R): %s" % value
 			# Bei "custom" kommt die Aenderung aus dem Menue selbst, nicht neu aufbauen.
 			if _color_panel != null and value != "custom":
 				_color_panel.show_gradient(Colormaps.preset(value), value)
@@ -187,7 +193,7 @@ func _choose_preset(preset: String) -> void:
 	SimulationRelay.set_view_setting("gradient", Colormaps.preset(preset))
 
 
-## Taste C und Button: naechste Vorlage.
+## Taste R und Button: naechste Vorlage.
 func _next_colormap() -> void:
 	var index: int = Colormaps.NAMES.find(SimulationRelay.view_settings.get("preset", "rainbow"))
 	_choose_preset(Colormaps.NAMES[(index + 1) % Colormaps.NAMES.size()])
