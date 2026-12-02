@@ -23,11 +23,11 @@ transform = Transform3D(-0.0029029078, -0.013657106, 0.99990267, -0.97814775, 0.
 pixel_size = 0.00035
 text = "SUPER JUMP  ON
 crouch, then jump.
-hold Y/B to turn off
+hold X/A to turn off
 
 FPS 72  (13.9 ms)
 
-X/A: new color
+Y/B: new color
 
 Brush 10 mm"
 horizontal_alignment = 0
@@ -57,11 +57,11 @@ transform = Transform3D(-9.088108e-09, 4.2756188e-08, -1, 0.97814775, 0.20791163
 pixel_size = 0.00035
 text = "SUPER JUMP  ON
 crouch, then jump.
-hold Y/B to turn off
+hold X/A to turn off
 
 FPS 72  (13.9 ms)
 
-X/A: new color
+Y/B: new color
 
 Brush 10 mm"
 horizontal_alignment = 2
