@@ -22,6 +22,9 @@ const MODULE_AUTOLOADS := {
 	"modul_scene_loop": {
 		"SceneLoop": CORE_DIR + "modules/modul_scene_loop/scene_loop.gd",
 	},
+	"modul_sketch": {
+		"SketchManager": CORE_DIR + "modules/modul_sketch/sketch_manager.gd",
+	},
 }
 
 const CORE_INPUTS := {
