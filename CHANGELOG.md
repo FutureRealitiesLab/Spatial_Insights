@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Seiten-Schalter (2026-12-09, APK 1.261209.6)
+- Taste `S` und Button "Sides (S)" am Server: Höhen- und 2D-Flächen beidseitig, nur Vorderseite oder nur Rückseite zeichnen (`view_settings["surface_sides"]`, Shader-Uniform `sides`). Test gegen Sortierfehler bei transparenten Flächen.
+
 ### Deckkraft auf Flächen (2026-12-09, APK 1.261209.5)
 - Die Deckkraft des Farbverlaufs wirkt jetzt auch auf Höhenflächen und 2D-Flächen (Bild, CA auf Ebene/Kugel/Torus) per normalem Alpha-Blending (Kugel und Torus mit `depth_prepass_alpha`). Alpha-Hash sah im Test verwaschen aus und wurde verworfen. Volumen und Schnitte hatten sie schon. Feste Farben 1 bis 9 haben noch keine Deckkraft. Ungetestet auf der Brille.
 

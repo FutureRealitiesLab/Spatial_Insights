@@ -11,6 +11,8 @@ render_mode unshaded, cull_disabled, depth_prepass_alpha;
 uniform sampler2D tex : filter_linear, repeat_disable;
 uniform float value_scale = 1.0;
 uniform bool nearest = false;
+// Welche Seite der Flaeche gezeichnet wird: 0 beide, 1 nur Vorderseite, 2 nur Rueckseite (Server-Schalter).
+uniform int sides = 0;
 // Gepackte CA-Zustaende: tex enthaelt die Payload-Bytes zeilenweise, die Zelle
 // (iy, ix) liegt spaltenweise bei Index iy + ny * ix.
 uniform bool packed_states = false;
@@ -18,6 +20,9 @@ uniform int bits = 1;
 uniform ivec2 grid = ivec2(1, 1); // (ny, nx)
 
 void fragment() {
+	if ((sides == 1 && !FRONT_FACING) || (sides == 2 && FRONT_FACING)) {
+		discard;
+	}
 	float r;
 	if (packed_states) {
 		int iy = clamp(int(UV.y * float(grid.x)), 0, grid.x - 1);
