@@ -58,6 +58,13 @@ var _huds: Array = []              # kleine HUDs an beiden Controllern (nur loka
 var _hold_hand: int = -1            # Hand, deren Sprungtaste gerade gehalten wird (-1 = keine)
 var _hold_time: float = 0.0
 var _srv_hand: int = -1             # Hand, deren Y/B gerade gehalten wird (Serverwechsel)
+var _pt_hand: int = -1              # Hand, deren Grip gerade gehalten wird (Passthrough)
+var _pt_time: float = 0.0
+var _pt_done: bool = false
+var _pt_on: bool = false            # Passthrough (durchsichtiger Hintergrund) aktiv
+var _pt_envs: Dictionary = {}       # WorldEnvironment → ursprünglicher background_mode
+var _pt_scan: float = 0.0
+var _pt_msg: String = ""
 var _srv_time: float = 0.0
 var _srv_done: bool = false         # Wechsel schon ausgelöst: Loslassen ändert die Farbe nicht
 var _frame_time: float = 0.0        # geglättete Frame-Dauer für die FPS-Anzeige
@@ -86,10 +93,12 @@ func _ready() -> void:
 		$LeftHand.button_released.connect(_on_hand_released.bind(0))
 		$LeftHand.button_pressed.connect(_on_jump_hold_start.bind(0))
 		$LeftHand.button_pressed.connect(_on_server_hold_start.bind(0))
+		$LeftHand.button_pressed.connect(_on_passthrough_hold_start.bind(0))
 	if has_node("RightHand"):
 		$RightHand.button_released.connect(_on_hand_released.bind(1))
 		$RightHand.button_pressed.connect(_on_jump_hold_start.bind(1))
 		$RightHand.button_pressed.connect(_on_server_hold_start.bind(1))
+		$RightHand.button_pressed.connect(_on_passthrough_hold_start.bind(1))
 	_jump_unlocked = not SitusSettings.get_jump_requires_activation()
 	for hand_name in ["LeftHand", "RightHand"]:
 		if has_node(hand_name):
@@ -104,6 +113,7 @@ func _ready() -> void:
 	NetworkManager.servers_changed.connect(_update_server_hud)
 	NetworkManager.client_connected.connect(_update_server_hud)
 	_update_server_hud()
+	_update_passthrough_hud()
 	var sketch := get_node_or_null("/root/SketchManager")   # optionales Modul modul_sketch
 	if sketch != null:
 		for hand_name in ["LeftHand", "RightHand"]:
@@ -200,6 +210,9 @@ func _on_jump_hold_start(button_name: String, hand_index: int) -> void:
 
 ## Sprungtaste losgelassen: Long-Press endet, HUD zurücksetzen.
 func _on_hand_released(button_name: String, hand_index: int) -> void:
+	if button_name == "grip_click" and hand_index == _pt_hand:
+		_pt_hand = -1
+		_update_passthrough_hud()
 	if button_name == "by_touch" and hand_index == _srv_hand:
 		# Kurz getippt (kein Serverwechsel ausgelöst): neue Spielerfarbe
 		if not _srv_done:
@@ -316,6 +329,7 @@ func _process(delta: float) -> void:
 	_update_boost(delta)
 	_update_jump_hold(delta)
 	_update_server_hold(delta)
+	_update_passthrough(delta)
 	_update_fps(delta)
 	if _hint != null and _hint.visible:
 		_hint_time -= delta
@@ -471,3 +485,95 @@ func _broadcast_position() -> void:
 			hands.append(Vector3.ZERO)
 			hands.append(Vector3.ZERO)
 	NetworkManager.send_player_state(body_floor, cam.global_position, cam.global_rotation, hands, mask)
+
+
+# ══════════════════════════════════════════════════════════════════
+#  Passthrough: schwarzer Hintergrund wird durchsichtig (Grip lange halten)
+# ══════════════════════════════════════════════════════════════════
+
+## Grip gedrückt: die Haltezeit für das Umschalten beginnt.
+func _on_passthrough_hold_start(button_name: String, hand_index: int) -> void:
+	if button_name != "grip_click":
+		return
+	_pt_hand = hand_index
+	_pt_time = 0.0
+	_pt_done = false
+
+
+## Zählt die Grip-Haltezeit hoch und schaltet bei Erreichen um. Solange Passthrough an ist,
+## werden neu geladene Szenen (eigenes WorldEnvironment) alle halbe Sekunde nachgezogen.
+func _update_passthrough(delta: float) -> void:
+	if _pt_on:
+		_pt_scan -= delta
+		if _pt_scan <= 0.0:
+			_pt_scan = 0.5
+			_apply_passthrough_envs(true)
+	if _pt_hand < 0 or _pt_done:
+		return
+	_pt_time += delta
+	if _pt_time >= SitusSettings.get_jump_hold():
+		_pt_done = true
+		var ctrl := get_node_or_null("LeftHand" if _pt_hand == 0 else "RightHand") as XRController3D
+		if ctrl != null:
+			ctrl.trigger_haptic_pulse("haptic", 0.0, 0.7, 0.2, 0.0)
+		_set_passthrough(not _pt_on)
+	_update_passthrough_hud()
+
+
+## Schaltet den Umgebungs-Blendmodus der Brille (Alpha, sonst Additiv) und den transparenten
+## Hintergrund. Meldet im HUD, wenn die Brille es nicht anbietet.
+func _set_passthrough(on: bool) -> void:
+	var xr := XRServer.find_interface("OpenXR")
+	if xr == null:
+		_pt_msg = "no OpenXR"
+		return
+	if on:
+		var modes: Array = xr.get_supported_environment_blend_modes()
+		var mode := -1
+		if XRInterface.XR_ENV_BLEND_MODE_ALPHA_BLEND in modes:
+			mode = XRInterface.XR_ENV_BLEND_MODE_ALPHA_BLEND
+		elif XRInterface.XR_ENV_BLEND_MODE_ADDITIVE in modes:
+			mode = XRInterface.XR_ENV_BLEND_MODE_ADDITIVE
+		if mode < 0:
+			_pt_msg = "not supported (modes %s)" % str(modes)
+			print("[XRPlayer] Passthrough nicht unterstützt, Modi: ", modes)
+			return
+		xr.environment_blend_mode = mode as XRInterface.EnvironmentBlendMode
+		get_viewport().transparent_bg = true
+		_pt_msg = "alpha" if mode == XRInterface.XR_ENV_BLEND_MODE_ALPHA_BLEND else "additive"
+	else:
+		xr.environment_blend_mode = XRInterface.XR_ENV_BLEND_MODE_OPAQUE
+		get_viewport().transparent_bg = false
+		_pt_msg = ""
+	_pt_on = on
+	_pt_scan = 0.0
+	_apply_passthrough_envs(on)
+	print("[XRPlayer] Passthrough %s (%s)" % ["an" if on else "aus", _pt_msg])
+
+
+## Setzt bei allen WorldEnvironment-Nodes den Hintergrund auf Clear Color (an) oder zurück (aus).
+func _apply_passthrough_envs(on: bool) -> void:
+	if on:
+		RenderingServer.set_default_clear_color(Color(0, 0, 0, 0))
+		for node in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+			var env: Environment = (node as WorldEnvironment).environment
+			if env != null and not _pt_envs.has(env):
+				_pt_envs[env] = env.background_mode
+				env.background_mode = Environment.BG_CLEAR_COLOR
+	else:
+		RenderingServer.set_default_clear_color(Color(0.3, 0.3, 0.3))
+		for env: Environment in _pt_envs:
+			if is_instance_valid(env):
+				env.background_mode = _pt_envs[env]
+		_pt_envs.clear()
+
+
+## HUD-Zeile: Zustand, Bedienhinweis und Fortschrittsbalken beim Halten.
+func _update_passthrough_hud() -> void:
+	var text := "PASSTHROUGH  %s\nhold grip to turn %s" % ["ON" if _pt_on else "off", "off" if _pt_on else "on"]
+	if not _pt_msg.is_empty() and not _pt_on:
+		text += "\n" + _pt_msg
+	if _pt_hand >= 0 and not _pt_done and _pt_time > 0.25:
+		var filled := clampi(int(_pt_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
+		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
+	set_hud_entry("passthrough", text)
