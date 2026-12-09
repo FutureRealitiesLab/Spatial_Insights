@@ -2,9 +2,9 @@ shader_type spatial;
 // 2D-Feld auf einer Flaeche (Bild, CA auf Ebene/Kugel/Torus).
 // Die Textur hat die Breite ny und die Hoehe nx (MATLAB-Spaltenreihenfolge),
 // daher werden u (x) und v (y) beim Abtasten vertauscht.
-// Deckkraft des Verlaufs per Alpha-Blending. depth_prepass_alpha schreibt die deckenden Teile vorab
-// in den Tiefenpuffer, so verdecken Rueckseiten von Kugel und Torus die Vorderseiten nicht.
-render_mode unshaded, cull_disabled, depth_prepass_alpha;
+// Deckkraft per Alpha-Hash (ALPHA_HASH_SCALE, Dithering): schreibt Tiefe wie ein opakes Material,
+// daher keine Sortierprobleme bei Kugel und Torus.
+render_mode unshaded, cull_disabled, depth_draw_opaque;
 
 #include "res://colormap.gdshaderinc"
 
@@ -41,4 +41,5 @@ void fragment() {
 	vec4 c = apply_colormap(clamp(r * value_scale, 0.0, 1.0));
 	ALBEDO = c.rgb;
 	ALPHA = c.a;
+	ALPHA_HASH_SCALE = 1.0;
 }

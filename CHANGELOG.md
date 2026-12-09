@@ -4,8 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
-### Deckkraft auf Flächen (2026-12-09, APK 1.261209.4)
-- Die Deckkraft des Farbverlaufs wirkt jetzt auch auf Höhenflächen und 2D-Flächen (Bild, CA auf Ebene/Kugel/Torus) per normalem Alpha-Blending (Kugel und Torus mit `depth_prepass_alpha`). Alpha-Hash sah im Test verwaschen aus und wurde verworfen. Volumen und Schnitte hatten sie schon. Feste Farben 1 bis 9 haben noch keine Deckkraft. Ungetestet auf der Brille.
+### Deckkraft auf Flächen (2026-12-09, APK 1.261209.3)
+- Die Deckkraft des Farbverlaufs wirkt jetzt auch auf Höhenflächen und 2D-Flächen (Bild, CA auf Ebene/Kugel/Torus) per Alpha-Hash (Dithering, schreibt Tiefe, keine Sortierung nötig). Volumen und Schnitte hatten sie schon. Feste Farben 1 bis 9 haben noch keine Deckkraft. Ungetestet auf der Brille.
 
 ### Passthrough (2026-12-09, APK 1.261209.2)
 - **Passthrough braucht die Projekteinstellung `xr/openxr/extensions/htc/passthrough=true`** (in `godot/project.godot`, aktiviert `XR_HTC_passthrough` im Vendors-Plugin). Ohne sie meldete die Brille "not supported" (APK .1).
