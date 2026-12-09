@@ -252,13 +252,15 @@ func _update_jump_hud() -> void:
 		button = "X/A"
 	var text := "SUPER JUMP  ON\ntap %s to jump, hold to turn off" % button if _jump_unlocked \
 			else "SUPER JUMP  off\nhold %s to activate" % button
+	if _pt_on:
+		text = "SUPER JUMP  blocked\n(passthrough is on)"   # im durchsichtigen Raum nicht springen
 	# Fortschrittsbalken, sobald klar ist, dass es kein kurzes Tippen ist
 	if _hold_hand >= 0 and _hold_time > 0.25:
 		var filled := clampi(int(_hold_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
 		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
 	set_hud_entry("jump", text)
 	var warning := ""
-	if _jump_unlocked:
+	if _jump_unlocked and not _pt_on:
 		warning = "WARNING: Super Jump \nmay cause dizziness\nor fear of heights.\nCrouch, then jump."
 	for hud in _huds:
 		hud.set_warning(warning)
@@ -393,7 +395,7 @@ func _physics_process(delta: float) -> void:
 ## Hocke, dann Hochspringen erkennen (Kopfhöhe im Tracking-Raum, nur Auswertung der Höhe).
 ## Spätere Ansätze für den Fall, dass das nicht zuverlässig auslöst: docs/JUMP_FALLBACKS.md
 func _detect_jump(delta: float) -> void:
-	if delta <= 0.0 or not SitusSettings.get_jump_enabled() or not _jump_unlocked:
+	if delta <= 0.0 or not SitusSettings.get_jump_enabled() or not _jump_unlocked or _pt_on:
 		return
 	var cam := $XRCamera3D as XRCamera3D
 	# Während des Flugs hebt sich der Ursprung mit: nur die Kopfhöhe relativ zum Ursprung zählt.
@@ -548,6 +550,7 @@ func _set_passthrough(on: bool) -> void:
 	_pt_on = on
 	_pt_scan = 0.0
 	_apply_passthrough_envs(on)
+	_update_jump_hud()   # Super Jump ist bei Passthrough gesperrt
 	print("[XRPlayer] Passthrough %s (%s)" % ["an" if on else "aus", _pt_msg])
 
 
