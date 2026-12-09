@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Rollback Deckkraft (2026-12-09, APK 1.261209.7)
+- Die Versuche, die Deckkraft des Verlaufs auf Höhen- und 2D-Flächen zu nutzen (Alpha-Hash, Alpha-Blending, `depth_prepass_alpha`, Seiten-Schalter `S`), sind zurückgenommen. Sie lieferten Sortierfehler bzw. verwaschene Farben. Die Flächen sind wieder deckend. Volumen und Schnitte nutzen die Deckkraft weiter. Offen: eine andere Lösung (z. B. Tiefenvorpass mit Schwellwert oder Alpha-to-Coverage).
+
 ### Passthrough (2026-12-09, APK 1.261209.2)
 - **Passthrough braucht die Projekteinstellung `xr/openxr/extensions/htc/passthrough=true`** (in `godot/project.godot`, aktiviert `XR_HTC_passthrough` im Vendors-Plugin). Ohne sie meldete die Brille "not supported" (APK .1).
 - **Passthrough pro Brille (Test):** Grip lange halten (mit `#`-Balken) macht den schwarzen Hintergrund durchsichtig (Alpha-Blend, sonst Additiv, `transparent_bg`, WorldEnvironment auf Clear Color). Nochmal halten schaltet zurück. Zeigt das HUD "not supported", bietet die Brille den Modus nicht an. Ungetestet auf der Brille.
