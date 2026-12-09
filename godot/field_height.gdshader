@@ -1,7 +1,7 @@
 shader_type spatial;
 // Hoehenflaeche fuer 2D-Skalarfelder: Hoehe entlang z, Gitter in der xy-Ebene.
 // Die Textur hat die Breite ny und die Hoehe nx, daher werden u und v vertauscht.
-render_mode cull_disabled;
+render_mode cull_disabled, depth_prepass_alpha;
 
 #include "res://colormap.gdshaderinc"
 
