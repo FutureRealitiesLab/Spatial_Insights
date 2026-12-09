@@ -53,7 +53,7 @@ Beide Repos liegen nebeneinander, z. B. `Documents\GitHub\Spatial_Insights` und 
   3. In Spatial: Arbeitsbaum sauber (Rauschdateien `godot/icon.svg.import` und `godot/project.godot` vorher `git stash`), dann `git subtree pull --prefix=godot/addons/situs_core ../Situs-Core dist --squash -m "..."`, danach `git stash pop`.
   4. Version erhöhen (unten), committen, APK exportieren.
 - **Projektspezifisches** (Simulation, Relay, Server-Shortcuts, Raum-Menü, Farben) liegt direkt in `godot/` und wird hier geändert.
-- **Version:** `godot/export_presets.cfg`, Preset `Vive_LBE`, `version/name`: Schema `1.YYMMDD.NN` (Datum, dann laufende Nummer des Tages, z. B. `1.261202.11`). Bei jeder neuen APK erhöhen und dieselbe Nummer in README, CHANGELOG nennen.
+- **Version:** `godot/export_presets.cfg`, Preset `Vive_LBE`, `version/name`: Schema `1.YYMMDD.N` (Datum des Exporttags, dann die Tagesnummer: der erste Export eines Tages ist `.1`, danach hochzählen; neuer Tag = neues Datum, Zähler zurück auf 1, z. B. `1.261209.1`). Das Datum immer auf heute setzen, nicht nur die Nummer erhöhen. Bei jeder neuen APK erhöhen und dieselbe Nummer in README, CHANGELOG nennen.
 - **Sprache:** Doku und Kommentare auf Deutsch, UI-Texte der Brille auf Englisch. Keine Gedankenstriche (Em-Dashes) schreiben.
 - **Commits:** lokal committen, **erst auf Zuruf pushen**. Commit-Nachricht endet mit der Zeile `Co-Authored-By: Claude ...` wenn Claude schreibt.
 - **Brillentest:** nach jeder Änderung neue APK, alle Brillen müssen denselben Stand haben (RPC-Signaturen ändern sich).
