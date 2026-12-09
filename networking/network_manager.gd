@@ -9,6 +9,11 @@ extends Node
 ## Clients suchen den Server im LAN (server_discovery.gd, Setting Network → Discovery).
 ## Die feste IP (Network → Server Ip) wird bevorzugt, wenn sie antwortet, und dient als
 ## Rückfall, wenn nichts gefunden wird.
+##
+## Mehrere Server im selben Netz: Die Suche läuft nach dem Verbinden weiter (server_list()).
+## Beim Start gewinnt der zuletzt gewählte Server (user://situs_servers.cfg), wenn er antwortet,
+## sonst der erste gefundene. select_server() und switch_to_next_server() wechseln zur Laufzeit
+## (Controller-Interface, Y/B lang halten) und merken die Wahl.
 
 const SitusSettings := preload("res://addons/situs_core/core/situs_settings.gd")
 const ServerDiscovery := preload("res://addons/situs_core/networking/server_discovery.gd")
@@ -33,6 +38,14 @@ var reconnect_attempts: int = 0
 ## true während der Client nach einem Server sucht (für die Anzeige)
 var searching: bool = false
 
+## Name dieses Servers in der Serverliste der Brillen. Leer = Rechnername. Vor start_server() setzen.
+var server_name: String = ""
+
+## Zuletzt gewählter Server (bleibt über Sitzungen gespeichert, user://situs_servers.cfg)
+var last_server_ip: String = ""
+var last_server_name: String = ""
+const SERVER_CFG := "user://situs_servers.cfg"
+
 var _discovery: Node = null
 ## true = der Server wird bei jedem Verbindungsversuch neu gesucht
 var _auto: bool = false
@@ -49,6 +62,11 @@ func _ready() -> void:
 	_discovery = ServerDiscovery.new()
 	add_child(_discovery)
 	_discovery.server_found.connect(func(ip: String, _info: Dictionary) -> void: server_found.emit(ip))
+	_discovery.servers_changed.connect(func() -> void: servers_changed.emit())
+	var cfg := ConfigFile.new()
+	if cfg.load(SERVER_CFG) == OK:
+		last_server_ip = str(cfg.get_value("last", "ip", ""))
+		last_server_name = str(cfg.get_value("last", "name", ""))
 
 # ── Signale (von world.gd und anderen abonniert) ────────────────
 signal player_joined(peer_id: int)
@@ -59,6 +77,8 @@ signal client_connected()
 signal client_disconnected()
 ## Die Suche hat einen Server gefunden (siehe search_servers()).
 signal server_found(ip: String)
+## Die Liste der gefundenen Server hat sich geändert (neu, verschwunden, umbenannt).
+signal servers_changed
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -68,8 +88,9 @@ signal server_found(ip: String)
 func _process(delta: float) -> void:
 	if searching:
 		_search_timer -= delta
-		# Sobald ein Server antwortet, muss nicht weiter gewartet werden.
-		if _search_timer <= 0.0 or not _discovery.servers.is_empty():
+		# Der gemerkte Server antwortet: sofort nehmen. Sonst die Suchzeit abwarten, damit bei
+		# mehreren Servern nicht der zufällig schnellste gewinnt.
+		if _search_timer <= 0.0 or (not last_server_ip.is_empty() and _discovery.servers.has(last_server_ip)):
 			_finish_search()
 		return
 	if not _reconnect_pending or not _is_client or client_connected_flag:
@@ -98,6 +119,7 @@ func start_server() -> void:
 	multiplayer.multiplayer_peer = _peer
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	_discovery.own_name = server_name
 	if GameState.local_only:
 		_discovery.stop()
 	else:
@@ -137,21 +159,78 @@ func _attempt() -> void:
 		_do_connect()
 
 
-## Wählt aus den Antworten den ersten gefundenen Server (nach IP sortiert). Nur wenn keiner antwortet,
-## gilt die feste IP als Rückfall.
+## Gefundene Server als Liste {ip, name}, nach Name und IP sortiert. Ist der aktuelle Server
+## (noch) nicht darunter, steht er trotzdem in der Liste, damit die Anzeige nicht leer wird.
+func server_list() -> Array:
+	var list: Array = []
+	for ip: String in _discovery.servers:
+		list.append({"ip": ip, "name": str(_discovery.servers[ip].get("name", ""))})
+	if client_connected_flag and not _discovery.servers.has(server_ip):
+		list.append({"ip": server_ip, "name": ""})
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.name != b.name:
+			return a.name < b.name
+		return a.ip < b.ip)
+	return list
+
+
+## Wählt den zuletzt gewählten Server, wenn er antwortet, sonst den ersten gefundenen (nach Name
+## sortiert). Nur wenn keiner antwortet, gilt die feste IP als Rückfall. Die Suche läuft weiter.
 func _finish_search() -> void:
 	searching = false
 	var found: Dictionary = _discovery.servers
 	var configured := SitusSettings.get_server_ip()
 	server_ip = configured
 	if not found.is_empty():
-		var ips: Array = found.keys()
-		ips.sort()
-		server_ip = ips[0]
-	if found.is_empty():
+		if not last_server_ip.is_empty() and found.has(last_server_ip):
+			server_ip = last_server_ip
+		else:
+			server_ip = server_list()[0].ip
+			if last_server_ip.is_empty():
+				_remember(server_ip)   # erster Start: die erste Wahl merken
+	else:
 		print("[NetworkManager] Kein Server gefunden, versuche feste IP ", configured)
-	_discovery.stop()
+	_discovery.set_slow(true)
 	_do_connect()
+
+
+## Wechselt zu einem Server aus der Liste und merkt ihn. Ist schon eine Verbindung offen, wird sie
+## getrennt (Avatare der alten Verbindung werden aufgeräumt) und neu aufgebaut.
+func select_server(ip: String) -> void:
+	if ip.is_empty() or not _is_client:
+		return
+	_remember(ip)
+	server_ip = ip
+	_reconnect_pending = false
+	reconnect_attempts = 1
+	if client_connected_flag:
+		client_connected_flag = false
+		GameState.my_id = 0
+		client_disconnected.emit()
+	print("[NetworkManager] Wechsel zu Server ", ip)
+	_do_connect()
+
+
+## Nächster Server in der Liste (Y/B lang halten). Mit nur einem Server passiert nichts.
+func switch_to_next_server() -> void:
+	var list := server_list()
+	if list.size() < 2:
+		return
+	var index := -1
+	for i in range(list.size()):
+		if list[i].ip == server_ip:
+			index = i
+	select_server(list[(index + 1) % list.size()].ip)
+
+
+## Speichert den Server als zuletzt gewählten (Neustart der Brille, nächste Sitzung).
+func _remember(ip: String) -> void:
+	last_server_ip = ip
+	last_server_name = str(_discovery.servers.get(ip, {}).get("name", ""))
+	var cfg := ConfigFile.new()
+	cfg.set_value("last", "ip", last_server_ip)
+	cfg.set_value("last", "name", last_server_name)
+	cfg.save(SERVER_CFG)
 
 
 ## Interne Verbindungsaufbau-Routine – wird von start_client() und dem

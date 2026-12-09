@@ -57,6 +57,9 @@ var _jump_unlocked: bool = true
 var _huds: Array = []              # kleine HUDs an beiden Controllern (nur lokal), zeigen dasselbe
 var _hold_hand: int = -1            # Hand, deren Sprungtaste gerade gehalten wird (-1 = keine)
 var _hold_time: float = 0.0
+var _srv_hand: int = -1             # Hand, deren Y/B gerade gehalten wird (Serverwechsel)
+var _srv_time: float = 0.0
+var _srv_done: bool = false         # Wechsel schon ausgelöst: Loslassen ändert die Farbe nicht
 var _frame_time: float = 0.0        # geglättete Frame-Dauer für die FPS-Anzeige
 var _fps_timer: float = 0.0
 var _hand_color: Color = Color(0, 0, 0, 0)
@@ -82,9 +85,11 @@ func _ready() -> void:
 	if has_node("LeftHand"):
 		$LeftHand.button_released.connect(_on_hand_released.bind(0))
 		$LeftHand.button_pressed.connect(_on_jump_hold_start.bind(0))
+		$LeftHand.button_pressed.connect(_on_server_hold_start.bind(0))
 	if has_node("RightHand"):
 		$RightHand.button_released.connect(_on_hand_released.bind(1))
 		$RightHand.button_pressed.connect(_on_jump_hold_start.bind(1))
+		$RightHand.button_pressed.connect(_on_server_hold_start.bind(1))
 	_jump_unlocked = not SitusSettings.get_jump_requires_activation()
 	for hand_name in ["LeftHand", "RightHand"]:
 		if has_node(hand_name):
@@ -96,6 +101,9 @@ func _ready() -> void:
 			_huds.append(hud)
 	set_hud_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
 	set_hud_entry("color", "Y/B: new color")
+	NetworkManager.servers_changed.connect(_update_server_hud)
+	NetworkManager.client_connected.connect(_update_server_hud)
+	_update_server_hud()
 	var sketch := get_node_or_null("/root/SketchManager")   # optionales Modul modul_sketch
 	if sketch != null:
 		for hand_name in ["LeftHand", "RightHand"]:
@@ -134,10 +142,52 @@ func _on_button(button_name: String) -> void:
 
 ## Die Sprungtaste löst keinen Sprung mehr aus, sie schaltet den Super Jump nur frei (siehe
 ## _on_jump_hold_start). Gesprungen wird körperlich (Hocke, Hochspringen).
-## by_touch (Y links, B rechts) würfelt die eigene Spielerfarbe neu, alle sehen sie.
-func _on_hand_button(button_name: String) -> void:
-	if button_name == "by_touch":
-		NetworkManager.request_random_color()
+## Y/B (by_touch): kurz antippen würfelt die Spielerfarbe neu, lange halten wechselt den Server
+## (siehe _on_server_hold_start, _on_hand_released, _update_server_hold).
+func _on_hand_button(_button_name: String) -> void:
+	pass   # Farbe wird erst beim Loslassen gewürfelt, damit langes Halten sie nicht ändert
+
+
+## Y/B gedrückt: die Haltezeit für den Serverwechsel beginnt.
+func _on_server_hold_start(button_name: String, hand_index: int) -> void:
+	if button_name != "by_touch":
+		return
+	_srv_hand = hand_index
+	_srv_time = 0.0
+	_srv_done = false
+
+
+## Zählt die Haltezeit von Y/B hoch. Bei Erreichen wechselt der Client zum nächsten Server
+## (mit Haptik). Gibt es nur einen Server, passiert nichts und das Loslassen gilt als Tippen.
+func _update_server_hold(delta: float) -> void:
+	if _srv_hand < 0 or _srv_done:
+		return
+	_srv_time += delta
+	if _srv_time >= SitusSettings.get_jump_hold() and NetworkManager.server_list().size() > 1:
+		_srv_done = true
+		var ctrl := get_node_or_null("LeftHand" if _srv_hand == 0 else "RightHand") as XRController3D
+		if ctrl != null:
+			ctrl.trigger_haptic_pulse("haptic", 0.0, 0.7, 0.2, 0.0)
+		NetworkManager.switch_to_next_server()
+	_update_server_hud()
+
+
+## Serverzeile im HUD beider Controller: alle gefundenen Server, der aktuelle in [Klammern]
+## mit Stern, darunter während des Haltens der Fortschrittsbalken.
+func _update_server_hud() -> void:
+	if _huds.is_empty():
+		return
+	var list: Array = NetworkManager.server_list()
+	var parts: PackedStringArray = []
+	for s: Dictionary in list:
+		var label: String = s.ip if s.name.is_empty() else "%s %s" % [s.name, s.ip]
+		parts.append("[*%s]" % label if s.ip == NetworkManager.server_ip and NetworkManager.client_connected_flag \
+				else "[%s]" % label)
+	var text := "Server (hold Y/B to select):\n" + (" ".join(parts) if not parts.is_empty() else "searching ...")
+	if _srv_hand >= 0 and not _srv_done and _srv_time > 0.25 and list.size() > 1:
+		var filled := clampi(int(_srv_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
+		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
+	set_hud_entry("server", text)
 
 
 ## Long-Press-Logik: lange halten schaltet den Super Jump ein oder aus.
@@ -150,6 +200,13 @@ func _on_jump_hold_start(button_name: String, hand_index: int) -> void:
 
 ## Sprungtaste losgelassen: Long-Press endet, HUD zurücksetzen.
 func _on_hand_released(button_name: String, hand_index: int) -> void:
+	if button_name == "by_touch" and hand_index == _srv_hand:
+		# Kurz getippt (kein Serverwechsel ausgelöst): neue Spielerfarbe
+		if not _srv_done:
+			NetworkManager.request_random_color()
+		_srv_hand = -1
+		_update_server_hud()
+		return
 	if button_name != SitusSettings.get_jump_button() or hand_index != _hold_hand:
 		return
 	_hold_hand = -1
@@ -258,6 +315,7 @@ func _on_right_stick(_action: String, value: Vector2) -> void:
 func _process(delta: float) -> void:
 	_update_boost(delta)
 	_update_jump_hold(delta)
+	_update_server_hold(delta)
 	_update_fps(delta)
 	if _hint != null and _hint.visible:
 		_hint_time -= delta
