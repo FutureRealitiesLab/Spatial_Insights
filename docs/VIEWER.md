@@ -125,6 +125,7 @@ flowchart TD
 | `Tab` | Netzwerk-Diagnose (Situs Core) |
 | Y/B antippen (Brille) | neue zufällige Spielerfarbe |
 | Y/B lange halten (Brille) | nächster Server der Liste, mehrfach für weitere; die Brille merkt sich die Wahl |
+| Grip lange halten (Brille) | Passthrough an/aus, nur diese Brille (Test, Grip löscht sonst Skizzen beim Berühren) |
 | X/A lange halten (Brille) | Super Jump freischalten oder ausschalten (Balken im HUD, rote Warnung solange er an ist) |
 | Leertaste (PC-Spieler) | Boost-Sprung |
 | Hinknien und schnell aufstehen (Brille) | Boost-Sprung, nach Freischalten (die Taste springt nicht) |

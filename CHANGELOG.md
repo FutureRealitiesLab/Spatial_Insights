@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Passthrough (2026-12-09, APK 1.261209.1)
+- **Passthrough pro Brille (Test):** Grip lange halten (mit `#`-Balken) macht den schwarzen Hintergrund durchsichtig (Alpha-Blend, sonst Additiv, `transparent_bg`, WorldEnvironment auf Clear Color). Nochmal halten schaltet zurück. Zeigt das HUD "not supported", bietet die Brille den Modus nicht an. Ungetestet auf der Brille.
+
 ### Serverauswahl (2026-12-09, APK 1.261202.12)
 - **Mehrere Server im LAN:** Controller-Interface zeigt alle gefundenen Server (Name, IP, aktueller mit `*`) und die Suche läuft dauerhaft weiter. Y/B lange halten (Fortschrittsbalken `#`) wechselt zum nächsten Server und verbindet neu, kurzes Tippen bleibt neue Farbe. Der zuletzt gewählte Server wird gemerkt (`user://situs_servers.cfg`) und beim Start bevorzugt, sonst der erste gefundene.
 - **Servername** beim Start des Servers (Menüfeld oder `--name=`), erscheint in der Liste der Brillen.
