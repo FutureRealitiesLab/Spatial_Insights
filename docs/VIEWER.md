@@ -121,7 +121,6 @@ flowchart TD
 | `R` | nächste Farbvorlage für alle |
 | `M` | Farbmenü (Server) |
 | `T` | Raum-Menü (Server): Boden, Rahmen und Daten verschieben (X, Y, Z in m) und um Y drehen, je mit - / + und Zahlenfeld, Reset. Gilt für alle Brillen |
-| `S` | Flächen-Seiten (Server): beide, nur Vorderseite, nur Rückseite. Test gegen Sortierfehler bei transparenten Flächen. Gilt für alle Brillen |
 | `F3` | Overlay mit Pakete/s, Frames/s, Frame-Größe, Verworfen, Session, Magic, Ebenen, Rolle, Relay |
 | `Tab` | Netzwerk-Diagnose (Situs Core) |
 | Y/B antippen (Brille) | neue zufällige Spielerfarbe |

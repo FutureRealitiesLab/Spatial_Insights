@@ -126,19 +126,7 @@ func set_value_range(range_01: Vector2) -> void:
 	_recolor()
 
 
-## Gezeichnete Seite der Flaechen (0 beide, 1 Vorderseite, 2 Rueckseite), fuer Sortierfehler bei Transparenz.
-var surface_sides: int = 0
-
-
-func set_surface_sides(sides: int) -> void:
-	surface_sides = sides
-	for layer: Dictionary in layers.values():
-		for mat: ShaderMaterial in layer.mats:
-			mat.set_shader_parameter("sides", sides)
-
-
 func _apply_colors(mat: ShaderMaterial) -> void:
-	mat.set_shader_parameter("sides", surface_sides)
 	mat.set_shader_parameter("lut", lut)
 	mat.set_shader_parameter("value_range", value_range)
 

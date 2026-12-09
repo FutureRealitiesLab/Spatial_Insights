@@ -10,8 +10,6 @@ uniform vec2 extent = vec2(1.0);
 uniform float height = 0.5;
 // Zellularautomaten: harte Zellen statt Interpolation.
 uniform bool nearest = false;
-// Welche Seite der Flaeche gezeichnet wird: 0 beide, 1 nur Vorderseite, 2 nur Rueckseite (Server-Schalter).
-uniform int sides = 0;
 
 varying float v_val;
 
@@ -31,9 +29,6 @@ void vertex() {
 }
 
 void fragment() {
-	if ((sides == 1 && !FRONT_FACING) || (sides == 2 && FRONT_FACING)) {
-		discard;
-	}
 	vec2 size = vec2(textureSize(tex, 0));
 	float dvx = 1.0 / size.y;
 	float dvy = 1.0 / size.x;

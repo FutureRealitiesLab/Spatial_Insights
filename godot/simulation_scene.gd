@@ -23,7 +23,6 @@ var _freeze_labels: Array[Label3D] = []
 var _freeze_button: Button
 var _boxes_button: Button
 var _colormap_button: Button
-var _sides_button: Button
 var _color_panel: PanelContainer
 var _room_panel: PanelContainer
 var _direct_label: Label3D
@@ -92,8 +91,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				SimulationRelay.clear_frames()
 			KEY_R:
 				_next_colormap()
-			KEY_S:
-				_next_sides()
 			KEY_M:
 				_toggle_color_panel()
 			KEY_T:
@@ -140,8 +137,6 @@ func _build_freeze_ui() -> void:
 		clear_button.pressed.connect(SimulationRelay.clear_frames)
 		_colormap_button = _shortcut_button("")
 		_colormap_button.pressed.connect(_next_colormap)
-		_sides_button = _shortcut_button("Sides (S): both")
-		_sides_button.pressed.connect(_next_sides)
 		_build_color_panel()
 		var colors_button := _shortcut_button("Colors (M)")
 		colors_button.pressed.connect(_toggle_color_panel)
@@ -152,7 +147,6 @@ func _build_freeze_ui() -> void:
 		box.add_child(_boxes_button)
 		box.add_child(clear_button)
 		box.add_child(_colormap_button)
-		box.add_child(_sides_button)
 		box.add_child(colors_button)
 		box.add_child(room_button)
 		$DebugLayer.add_child(box)
@@ -183,10 +177,6 @@ func _on_view_setting_changed(key: String, value: Variant) -> void:
 			$Plot/View.set_show_boxes(bool(value))
 			if _boxes_button != null:
 				_boxes_button.set_pressed_no_signal(bool(value))
-		"surface_sides":
-			$Plot/View.set_surface_sides(int(value))
-			if _sides_button != null:
-				_sides_button.text = "Sides (S): %s" % ["both", "front", "back"][int(value) % 3]
 		"gradient":
 			$Plot/View.set_gradient(value)
 		"room_offset", "room_yaw":
@@ -216,11 +206,6 @@ func _on_view_setting_changed(key: String, value: Variant) -> void:
 func _choose_preset(preset: String) -> void:
 	SimulationRelay.set_view_setting("preset", preset)
 	SimulationRelay.set_view_setting("gradient", Colormaps.preset(preset))
-
-
-## Taste S und Button: Flaechen beidseitig, nur Vorderseite, nur Rueckseite (gegen Sortierfehler bei Transparenz).
-func _next_sides() -> void:
-	SimulationRelay.set_view_setting("surface_sides", (int(SimulationRelay.view_settings.get("surface_sides", 0)) + 1) % 3)
 
 
 ## Taste R und Button: naechste Vorlage.
