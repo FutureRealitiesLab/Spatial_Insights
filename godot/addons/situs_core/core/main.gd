@@ -29,8 +29,6 @@ var _vr_fade_plane: MeshInstance3D = null
 var _vr_plane_mat:  StandardMaterial3D = null
 var _vr_fade_label: Label3D = null
 
-## Gespeicherte Server-IP des PC-Clients
-const CLIENT_CFG := "user://situs_client.cfg"
 
 ## Prozess-ID des Server-Prozesses, den der Einzelspieler gestartet hat (-1 = keiner)
 var _server_pid: int = -1
@@ -42,8 +40,6 @@ var _diag_timer: float = 0.0
 ## Server-HUD (oben rechts): Port und Adressen als feste Zeilen, darunter die Client-Liste.
 var _hud_base_lines: PackedStringArray = []
 var _hud_timer: float = 0.0
-## true sobald jemand das IP-Feld im Menü selbst bearbeitet hat
-var _ip_edited: bool = false
 
 
 func _ready() -> void:
@@ -78,35 +74,7 @@ func _ready() -> void:
 		# schwarzem Bildschirm, weil die VRS-Textur vom XR-Compositor fehlt.
 		get_viewport().vrs_mode = Viewport.VRS_DISABLED
 		$Menu.visible = true
-		$Menu/Center/VBox/IpEdit.text = _load_saved_ip()
-		$Menu/Center/VBox/IpEdit.text_changed.connect(_on_ip_edited)
-		_update_connect_label()
-		if SitusSettings.get_discovery():
-			NetworkManager.server_found.connect(_on_server_found)
-			NetworkManager.search_servers()
 		call_deferred("_handle_cmdline")
-
-
-## Tippt jemand selbst eine IP ein, überschreibt die Suche das Feld nicht mehr.
-func _on_ip_edited(_text: String) -> void:
-	_ip_edited = true
-	_update_connect_label()
-
-
-## Im LAN gefundenen Server ins IP-Feld übernehmen, außer die dort stehende IP antwortet selbst.
-func _on_server_found(ip: String) -> void:
-	if not _ip_edited and not NetworkManager.found_servers().has($Menu/Center/VBox/IpEdit.text):
-		$Menu/Center/VBox/IpEdit.text = ip
-	_update_connect_label()
-
-
-## Beschriftung des Verbinden-Buttons zeigt die eingetragene Server-IP.
-func _update_connect_label() -> void:
-	var ip: String = $Menu/Center/VBox/IpEdit.text.strip_edges()
-	if ip.is_empty():
-		ip = NetworkManager.server_ip
-	var found := " (found on LAN)" if NetworkManager.found_servers().has(ip) else ""
-	$Menu/Center/VBox/BtnFPS.text = "Client connecting to %s%s" % [ip, found]
 
 
 func _launch() -> void:
@@ -118,7 +86,10 @@ func _launch() -> void:
 		for addr: String in IP.get_local_addresses():
 			if "." in addr and not addr.begins_with("127.") and not addr.begins_with("169.254."):
 				addrs.append(addr)
-		var lines: PackedStringArray = ["Port %d  -  Listening on:" % NetworkManager.PORT]
+		var lines: PackedStringArray = []
+		if not NetworkManager.server_name.is_empty():
+			lines.append("Server: %s" % NetworkManager.server_name)
+		lines.append("Port %d  -  Listening on:" % NetworkManager.PORT)
 		if GameState.local_only:
 			lines.append("  127.0.0.1 (this PC only)")
 		else:
@@ -146,39 +117,31 @@ func _launch() -> void:
 
 # ── Menü-Buttons ────────────────────────────────────────────────
 
+## CLIENT: ohne eingetragene IP sucht der Client den Server im LAN (gemerkter Server zuerst),
+## mit IP verbindet er direkt dorthin.
 func _on_btn_fps_pressed() -> void:
-	var ip: String = $Menu/Center/VBox/IpEdit.text.strip_edges()
-	if ip.is_empty():
-		ip = NetworkManager.server_ip
-	_save_ip(ip)
-	_start_pc_client(ip)
+	_start_pc_client($Menu/Center/VBox/IpEdit.text.strip_edges())
 
 
-func _on_btn_fps_local_pressed() -> void:
-	GameState.mode = GameState.Mode.FPS
-	NetworkManager.start_client("127.0.0.1")
-	_launch()
-
-
-## Einzelspieler: startet denselben Programmcode als Server in einem zweiten, minimierten
-## Prozess und verbindet sich dann als Spieler mit 127.0.0.1. Standardmäßig nur lokal,
-## mit dem Häkchen im Menü (oder --lan) auch für Brillen und andere PCs im LAN.
+## SERVER + CLIENT: startet denselben Programmcode als Server in einem zweiten, minimierten
+## Prozess (immer offen für Brillen und andere PCs im LAN) und verbindet sich dann als
+## Spieler mit 127.0.0.1.
 func _on_btn_solo_pressed() -> void:
-	var lan: bool = $Menu/Center/VBox/CheckLan.button_pressed or "--lan" in OS.get_cmdline_user_args()
 	var args := PackedStringArray()
 	if OS.has_feature("editor"):
 		args.append_array(["--path", ProjectSettings.globalize_path("res://")])
 	args.append("--minimized")
 	args.append("--")   # ab hier Parameter für das Programm
 	args.append("--server")
-	if not lan:
-		args.append("--local")
+	var server_name := _menu_server_name()
+	if not server_name.is_empty():
+		args.append("--name=" + server_name)
 	_server_pid = OS.create_process(OS.get_executable_path(), args)
 	if _server_pid <= 0:
 		push_error("[Main] Server-Prozess konnte nicht gestartet werden.")
 		_server_pid = -1
 		return
-	print("[Main] Einzelspieler: Server-Prozess %d gestartet (%s)" % [_server_pid, "LAN" if lan else "nur lokal"])
+	print("[Main] Server + Client: Server-Prozess %d gestartet" % _server_pid)
 	$Menu.visible = false
 	await get_tree().create_timer(1.0).timeout   # der Server soll lauschen, bevor wir verbinden
 	_start_pc_client("127.0.0.1")
@@ -190,10 +153,18 @@ func _start_pc_client(ip: String) -> void:
 	_launch()
 
 
-## Startparameter nach "--": --server [--local], --client=<IP>, --solo [--lan].
+## Servername aus dem Menü (leer = Rechnername).
+func _menu_server_name() -> String:
+	return $Menu/Center/VBox/NameEdit.text.strip_edges()
+
+
+## Startparameter nach "--": --server [--local] [--name=<Name>], --client=<IP>, --solo.
 ## Ohne Parameter bleibt das Menü stehen.
 func _handle_cmdline() -> void:
 	var args := OS.get_cmdline_user_args()
+	for a: String in args:
+		if a.begins_with("--name="):
+			NetworkManager.server_name = a.substr("--name=".length())
 	if "--server" in args:
 		GameState.local_only = "--local" in args
 		_on_btn_server_pressed_keep_flag()
@@ -205,19 +176,6 @@ func _handle_cmdline() -> void:
 		if a.begins_with("--client="):
 			_start_pc_client(a.substr("--client=".length()))
 			return
-
-
-func _load_saved_ip() -> String:
-	var cfg := ConfigFile.new()
-	if cfg.load(CLIENT_CFG) == OK:
-		return str(cfg.get_value("client", "server_ip", NetworkManager.server_ip))
-	return NetworkManager.server_ip
-
-
-func _save_ip(ip: String) -> void:
-	var cfg := ConfigFile.new()
-	cfg.set_value("client", "server_ip", ip)
-	cfg.save(CLIENT_CFG)
 
 
 ## Beendet den vom Einzelspieler gestarteten Server-Prozess.
@@ -234,6 +192,7 @@ func _notification(what: int) -> void:
 
 func _on_btn_server_pressed() -> void:
 	GameState.local_only = false   # Server über das Menü ist für das LAN offen
+	NetworkManager.server_name = _menu_server_name()
 	_on_btn_server_pressed_keep_flag()
 
 

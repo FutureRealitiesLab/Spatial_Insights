@@ -3,29 +3,40 @@ extends Node
 ## server_discovery.gd – Findet Situs-Server im lokalen Netz.
 ##
 ## Server:  hört auf DISCOVERY_PORT und antwortet auf jede Suchanfrage direkt an den
-##          Absender mit Rechnername, ENet-Port und Projektname.
+##          Absender mit Servername, ENet-Port und Projektname.
 ## Client:  schickt die Anfrage per UDP-Broadcast und sammelt die Antworten in `servers`
-##          (IP → Info). Nur Server desselben Projekts werden aufgenommen. Die Liste ist
-##          auch die Grundlage für eine spätere Serverauswahl in VR.
+##          (IP → Info). Nur Server desselben Projekts werden aufgenommen. Die Suche kann
+##          dauerhaft weiterlaufen (set_slow): Server, die länger nicht antworten, fallen aus
+##          der Liste, neue kommen dazu. Grundlage der Serverauswahl in VR.
 ##
 ## Es genügt Broadcast hin und eine normale Antwort zurück. Android braucht dafür keinen
 ## Multicast-Lock. Am Server-PC muss eingehend UDP DISCOVERY_PORT erlaubt sein.
 
 ## Ein neuer Server hat geantwortet.
 signal server_found(ip: String, info: Dictionary)
+## Die Liste hat sich geändert (Server neu oder verschwunden).
+signal servers_changed
 
 const DISCOVERY_PORT: int = 7778
 const QUERY := "SITUS?1"
 const REPLY := "SITUS!1"
 const QUERY_INTERVAL: float = 0.5
+## Nach dem Verbinden läuft die Suche weiter, aber seltener.
+const SLOW_INTERVAL: float = 2.0
+## Ein Server, der so lange nicht geantwortet hat, verschwindet aus der Liste (Millisekunden).
+const STALE_MS: int = 7000
 
-## IP → {name, port, project}
+## IP → {name, port, project, seen} (seen = Zeitpunkt der letzten Antwort, Millisekunden)
 var servers: Dictionary = {}
+
+## Name, den dieser Server in seiner Antwort nennt. Leer = Rechnername.
+var own_name: String = ""
 
 var _udp: PacketPeerUDP = null
 var _responding: bool = false
 var _searching: bool = false
 var _timer: float = 0.0
+var _interval: float = QUERY_INTERVAL
 var _game_port: int = 7777
 
 
@@ -47,6 +58,7 @@ func start_responding(game_port: int) -> void:
 func start_searching() -> void:
 	stop()
 	servers.clear()
+	_interval = QUERY_INTERVAL
 	_udp = PacketPeerUDP.new()
 	_udp.set_broadcast_enabled(true)
 	var err := _udp.bind(0, "0.0.0.0")
@@ -56,6 +68,11 @@ func start_searching() -> void:
 		return
 	_searching = true
 	_timer = 0.0
+
+
+## Suche seltener wiederholen (nach der Wahl eines Servers), die Liste bleibt aktuell.
+func set_slow(slow: bool) -> void:
+	_interval = SLOW_INTERVAL if slow else QUERY_INTERVAL
 
 
 func stop() -> void:
@@ -76,7 +93,8 @@ func _process(delta: float) -> void:
 	if _searching:
 		_timer -= delta
 		if _timer <= 0.0:
-			_timer = QUERY_INTERVAL
+			_timer = _interval
+			_prune_stale()
 			_send_query()
 	while _udp != null and _udp.get_available_packet_count() > 0:
 		var text := _udp.get_packet().get_string_from_utf8()
@@ -90,7 +108,9 @@ func _process(delta: float) -> void:
 
 
 func _own_info() -> Dictionary:
-	var host := OS.get_environment("COMPUTERNAME")
+	var host := own_name.strip_edges()
+	if host.is_empty():
+		host = OS.get_environment("COMPUTERNAME")
 	if host.is_empty():
 		host = OS.get_environment("HOSTNAME")
 	return {"name": host, "port": _game_port, "project": _project_name()}
@@ -105,10 +125,27 @@ func _add_server(ip: String, json: String) -> void:
 	if not info is Dictionary or info.get("project", "") != _project_name():
 		return
 	var is_new := not servers.has(ip)
+	var changed: bool = is_new or servers[ip].get("name", "") != info.get("name", "")
+	info["seen"] = Time.get_ticks_msec()
 	servers[ip] = info
 	if is_new:
 		print("[Discovery] Server gefunden: %s (%s)" % [ip, info.get("name", "?")])
 		server_found.emit(ip, info)
+	if changed:
+		servers_changed.emit()
+
+
+## Entfernt Server, die lange nicht geantwortet haben (nur während die Suche läuft).
+func _prune_stale() -> void:
+	var now := Time.get_ticks_msec()
+	var removed := false
+	for ip: String in servers.keys():
+		if now - int(servers[ip].get("seen", now)) > STALE_MS:
+			print("[Discovery] Server verschwunden: ", ip)
+			servers.erase(ip)
+			removed = true
+	if removed:
+		servers_changed.emit()
 
 
 ## Anfrage an alle: allgemeiner Broadcast und je lokaler Schnittstelle die Adresse x.y.z.255
