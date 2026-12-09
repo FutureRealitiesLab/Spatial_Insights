@@ -60,6 +60,7 @@ standalone/label="direct mode (MATLAB to this headset)"
 [xr]
 
 openxr/enabled=true
-openxr/enabled.pc=false
 openxr/startup_alert=false
+openxr/extensions/htc/passthrough=true
 shaders/enabled=true
+openxr/enabled.pc=false

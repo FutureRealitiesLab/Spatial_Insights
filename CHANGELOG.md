@@ -4,7 +4,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
-### Passthrough (2026-12-09, APK 1.261209.1)
+### Passthrough (2026-12-09, APK 1.261209.2)
+- **Passthrough braucht die Projekteinstellung `xr/openxr/extensions/htc/passthrough=true`** (in `godot/project.godot`, aktiviert `XR_HTC_passthrough` im Vendors-Plugin). Ohne sie meldete die Brille "not supported" (APK .1).
 - **Passthrough pro Brille (Test):** Grip lange halten (mit `#`-Balken) macht den schwarzen Hintergrund durchsichtig (Alpha-Blend, sonst Additiv, `transparent_bg`, WorldEnvironment auf Clear Color). Nochmal halten schaltet zurück. Zeigt das HUD "not supported", bietet die Brille den Modus nicht an. Ungetestet auf der Brille.
 
 ### Serverauswahl (2026-12-09, APK 1.261202.12)
