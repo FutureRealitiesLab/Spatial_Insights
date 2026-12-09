@@ -145,6 +145,7 @@ Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P
 | Brille: X/A lange halten | Super Jump freischalten oder ausschalten |
 | Brille: Hinknien, schnell aufstehen | Boost-Sprung (nach Freischalten) |
 | Brille: Y/B antippen | neue Spielerfarbe |
+| Brille: Y/B lange halten | nächster Server der Liste (verbindet neu, wird gemerkt) |
 | Brille: Trigger halten | im Raum zeichnen (Spielerfarbe, alle sehen es) |
 | Brille: Stick links/rechts, Grip | Strichstärke, berührten Strich löschen |
 

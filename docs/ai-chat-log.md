@@ -49,3 +49,7 @@ Zusammenfassungen der Arbeitssitzungen mit Claude: was besprochen, entschieden u
 **Danach:** Raum-Menü (`T`, Raum samt Daten verschieben und drehen, APK 1.261202.11) auf dem Server bestätigt.
 
 **Offen:** Test mit mehreren Brillen, Push beider Repos, mehrere Server im LAN (nur Plan), Speichern der Skizzen. Nächste Aufgaben: Raum neu einmessen (physisch, kein Code), Serverauswahl mit letztem Server, Elevator als Variante zum Super Jump (siehe [plan.md](plan.md)).
+
+## 2026-12-09: Serverauswahl
+
+Mehrere Server im LAN: Controller-Interface zeigt alle Server (Name, IP), Y/B lange halten wechselt zum nächsten, die Wahl wird in user://situs_servers.cfg gemerkt. Servername beim Serverstart. PC-Startmenü aufgeräumt (CLIENT, SERVER, SERVER + CLIENT). APK 1.261202.12 exportiert, **auf der Brille und mit zwei Servern noch ungetestet**.

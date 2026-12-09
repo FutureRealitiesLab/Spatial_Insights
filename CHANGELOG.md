@@ -4,6 +4,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Serverauswahl (2026-12-09, APK 1.261202.12)
+- **Mehrere Server im LAN:** Controller-Interface zeigt alle gefundenen Server (Name, IP, aktueller mit `*`) und die Suche läuft dauerhaft weiter. Y/B lange halten (Fortschrittsbalken `#`) wechselt zum nächsten Server und verbindet neu, kurzes Tippen bleibt neue Farbe. Der zuletzt gewählte Server wird gemerkt (`user://situs_servers.cfg`) und beim Start bevorzugt, sonst der erste gefundene.
+- **Servername** beim Start des Servers (Menüfeld oder `--name=`), erscheint in der Liste der Brillen.
+- **PC-Startmenü** aufgeräumt: CLIENT, SERVER, SERVER + CLIENT (immer offen fürs LAN). Titel "Spatial Insights".
+- Version `1.261202.12`.
+
 ### Phase 1 (2026-12-02, APK 1.261202.11)
 - **Clear:** Taste `C` und Button am Server löschen den aktuellen letzten Frame bei allen Brillen und im Late-Join-Cache (`SimulationRelay.clear_frames()`, RPC, Signal `frames_cleared`). Die Farbvorlage wechselt jetzt auf `R` (vorher `C`).
 - **Situs Core:** Controller-Interface als Nodes in `xr_player.tscn`, Super Jump nur nach Freischalten (X/A halten) und nur körperlich, rote Warnung, neue Spielerfarbe auf Y/B, kollaboratives Sketching (`modul_sketch`), Serversuche nimmt den ersten gefundenen Server (feste IP nur als Rückfall), Avatar-Ringe doppelseitig. Details: `docs/plan_phase1.md`.

@@ -122,7 +122,7 @@ Die Werte funktionieren auf der Focus Vision (Godot 4.7.2). `godot/export_preset
 
 ## PC-Version (Windows) exportieren
 
-Ein Export mit Startmenü (Spieler, Einzelspieler, Server). Voraussetzung: Windows-Export-Vorlagen installiert (*Editor → Export-Vorlagen verwalten*).
+Ein Export mit Startmenü (CLIENT, SERVER, SERVER + CLIENT). Voraussetzung: Windows-Export-Vorlagen installiert (*Editor → Export-Vorlagen verwalten*).
 
 ```bash
 Godot --headless --path godot --export-release "PC" build/spatial_insights_pc.exe
