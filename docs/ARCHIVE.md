@@ -37,6 +37,8 @@ Hier steht, was nicht mehr aktuell ist, aber nachvollziehbar bleiben soll. Der a
 
 ## Verworfene Ideen
 
+- **Deckkraft auf Höhen- und 2D-Flächen (2026-12-09, APK .3 bis .6):** siehe [ARCHITECTURE.md, Alpha und Transparenz](ARCHITECTURE.md#alpha-und-transparenz). Alpha-Hash, Alpha-Blending, `depth_prepass_alpha` und ein Seiten-Schalter (`S`) wurden gebaut und wieder zurückgenommen (Rollback .7).
+
 - Scheinkugeln (Impostor) für Partikel: gleiche FPS, aber Darstellungsfehler (2026-11-25).
 - Gebündeltes Übergeben der Partikelpositionen in GDScript: kein Gewinn.
 - Nur Änderungen statt Vollbild senden, einmal senden und zweimal darstellen: bewusst nicht gewollt.

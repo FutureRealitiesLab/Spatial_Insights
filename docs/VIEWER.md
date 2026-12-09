@@ -92,9 +92,9 @@ flowchart TD
 
 ## Farben
 
-- **Felder:** Der Verlauf liegt als 256 x 1 RGBA-Textur (`lut`), der Shader bildet den Wert über `value_range` darauf ab. Die Deckkraft des Verlaufs wirkt in Volumen und Schnitten.
+- **Felder:** Der Verlauf liegt als 256 x 1 RGBA-Textur (`lut`), der Shader bildet den Wert über `value_range` darauf ab. Die Deckkraft im Verlauf ist nicht mehr einstellbar (siehe [Alpha-Problematik](ARCHITECTURE.md#alpha-und-transparenz)): Verläufe sind immer deckend.
 - **Partikel, Pfeile, Gitterpunkte:** Das vierte Magic-Zeichen wählt die Farbe. `0` färbt nach Betrag aus dem Verlauf (bei Partikeln nach der Länge der Geschwindigkeit, Skala bis `max(1, größter Betrag)`). `1` bis `9` sind feste Farben aus der Palette, im Farbmenü änderbar.
-- **Farbmenü am Server (Taste `M`):** Verlauf mit 2 bis 5 Punkten samt Deckkraft, Vorlagen (`rainbow`, `hot`, `gray`, `viridis`, `turbo`), Wertebereich, feste Farben. Alles geht über `SimulationRelay.view_settings` an alle Clients, auch beim Late Join.
+- **Farbmenü am Server (Taste `M`):** Verlauf mit 2 bis 5 Punkten (Farbe, Position), Vorlagen (`rainbow`, `hot`, `gray`, `viridis`, `turbo`), Wertebereich, feste Farben. Alles geht über `SimulationRelay.view_settings` an alle Clients, auch beim Late Join.
 
 ## Rollen und Netzwerk
 

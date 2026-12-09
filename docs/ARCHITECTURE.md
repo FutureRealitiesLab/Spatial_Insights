@@ -11,6 +11,7 @@ Vertiefung zur [README](../README.md) (dort steht das Systemdiagramm). Hier steh
 - [Messungen](#messungen)
 - [Godot-Seite: Autoloads, Kanäle, Zustand](#godot-seite-autoloads-kanäle-zustand)
 - [Situs Core und dieses Projekt](#situs-core-und-dieses-projekt)
+- [Alpha und Transparenz](#alpha-und-transparenz)
 
 ## Grundentscheidung
 
@@ -92,3 +93,23 @@ Danach eingebaut: zwei Frames in Flight je Client. Neu messen steht in [plan.md]
 ## Situs Core und dieses Projekt
 
 Situs Core (Repo [Situs-Core](https://github.com/FutureRealitiesLab/Situs-Core), Subtree `godot/addons/situs_core` aus dem Branch `dist`) liefert Server, Clients, Avatare, Spieler, Boost-Sprung, Raum-Settings und Serversuche. Dieses Projekt ergänzt die Simulationsszene, `SimulationRelay` und den Datenkanal. Der Datenkanal ist generisch und soll später als Modul nach Situs wandern. Änderungen an Situs gehören ins Situs-Repo, danach `git subtree pull`.
+
+## Alpha und Transparenz
+
+**Wunsch:** Die Deckkraft (Alpha) der Farbverlaufspunkte soll auf allen Darstellungen wirken, auch auf Höhenflächen (`S2s1`) und 2D-Flächen (Bild, Kugel, Torus). Aktuell ist die Deckkraft im Farbmenü **abgeschaltet** (Verläufe immer deckend, `color_panel.gd`).
+
+**Stand im Code:**
+- Volumen (`volume_raymarch.gdshader`, Absorption je Schritt) und Schnittebenen (`field_slice.gdshader`, `ALPHA = alpha * c.a`) werten das Alpha der Farbtabelle (`lut`, 256 x 1 RGBA8) aus. Mit Alpha immer 1 bleibt das wirkungslos.
+- Höhenfläche (`field_height.gdshader`) und 2D-Flächen (`field_image.gdshader`) geben absichtlich kein `ALPHA` aus: Das Material wäre sonst transparent, schreibt keine Tiefe und die Rückseiten verdecken Vorderseiten falsch (Kugel, Torus, Hügel).
+
+**Versuche am 2026-12-09 (alle verworfen, Rollback in APK 1.261209.7):**
+1. **Alpha-Hash** (`ALPHA = c.a; ALPHA_HASH_SCALE = 1.0`): kein Sortierproblem, aber im Test wurden transparente Bereiche hell verwaschen statt durchsichtig, kein erkennbares Dithering.
+2. **Normales Alpha-Blending**: Transparenz sieht richtig aus, aber Höhenflächen haben Sortier- und Clipping-Fehler (Rückseite, Bodenfläche, aus manchen Blickrichtungen eine falsche Überdeckung).
+3. **`depth_prepass_alpha`** (deckende Teile vorab in den Tiefenpuffer): Kugel und Torus gut, Höhenfläche behielt Fehler aus einer Blickseite. Ein Versuch, die Rückseite per `NORMAL = -NORMAL` heller zu beleuchten, machte sie dunkler.
+4. **Seiten-Schalter `S`** am Server (beide Seiten, nur Vorderseite, nur Rückseite, per `discard` mit `FRONT_FACING`): löste das Problem nach Test nicht.
+
+**Offene Ideen für später (TODO):**
+- Eigene Behandlung der Höhenfläche: Tiefenvorpass nur mit dem Schwellwert "Alpha > 0,5", der Rest ohne Tiefe, und die Fläche von hinten nach vorn nach Blickrichtung sortieren (zwei Meshes, vorne und hinten, mit `cull_front` und danach `cull_back`).
+- `ALPHA_TO_COVERAGE` (MSAA nötig, auf der Brille Kosten prüfen).
+- Transparenz statt als Alpha als Wert im Volumen darstellen (Höhenfläche als dünnes Volumen).
+- Vorher klären, welche Darstellung wirklich Transparenz braucht (Höhenfläche, Ebene, Kugel) und ob ein Stufen-Alpha (ein Schwellwert, `discard`) reicht.

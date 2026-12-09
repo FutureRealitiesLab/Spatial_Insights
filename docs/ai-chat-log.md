@@ -53,3 +53,7 @@ Zusammenfassungen der Arbeitssitzungen mit Claude: was besprochen, entschieden u
 ## 2026-12-09: Serverauswahl
 
 Mehrere Server im LAN: Controller-Interface zeigt alle Server (Name, IP), Y/B lange halten wechselt zum nächsten, die Wahl wird in user://situs_servers.cfg gemerkt. Servername beim Serverstart. PC-Startmenü aufgeräumt (CLIENT, SERVER, SERVER + CLIENT). APK 1.261202.12 exportiert, **auf der Brille und mit zwei Servern noch ungetestet**.
+
+## 2026-12-09: Passthrough, Deckkraft-Rollback, Doku
+
+Passthrough-Test pro Brille (Grip lang): "not supported", weil `XR_HTC_passthrough` im Vendors-Plugin ausgeschaltet war. In der Plugin-Binärdatei den Einstellungsnamen gefunden, `openxr/extensions/htc/passthrough=true` gesetzt (APK .2, auf der Brille noch zu prüfen). Deckkraft auf Höhen- und 2D-Flächen versucht (Alpha-Hash, Blending, `depth_prepass_alpha`, Seiten-Schalter `S`), alles verworfen und zurückgenommen (APK .7), Deckkraft im Farbmenü abgeschaltet. Details und Ideen: ARCHITECTURE.md, Abschnitt Alpha und Transparenz. Versionsschema `1.YYMMDD.N` (N ab 1 je Tag) festgehalten. **Nächster Schritt laut Plan: Interface überarbeiten.** Offen: Test von Serverauswahl und Passthrough auf den Brillen, Notion.

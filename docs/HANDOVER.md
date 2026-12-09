@@ -84,17 +84,18 @@ Hat eine Brille bereits eine APK mit einem anderen Schlüssel: einmalig `adb uni
 - Leerer Java-Pfad in den Editor-Einstellungen: Export bricht ab. Pfad neu setzen.
 - `godot/icon.svg.import` und `godot/project.godot` zeigen oft Änderungen durch den Editor (Zeilenenden, Rauschen). Nicht committen, vor einem Subtree-Pull stashen.
 - Zeilenenden: Git meldet LF/CRLF-Warnungen, harmlos.
+- Passthrough braucht in `godot/project.godot` die Zeile `openxr/extensions/htc/passthrough=true` (Abschnitt `[xr]`), sonst meldet die Brille "not supported". Beim Bearbeiten von `export_presets.cfg` mit PowerShell `Set-Content -Encoding utf8` entsteht ein BOM, danach entfernen.
 - Szene im falschen Repo bearbeitet: wird beim Pull überschrieben. Vorher die Werte nach Situs übernehmen.
 - Das Skript `setup_android.ps1` gibt es in beiden Repos. Die Spatial-Fassung ist die neuere (gemeinsamer Keystore).
 - Für den Direktmodus und PC-Solo gelten andere Rollen in `SimulationRelay` (Server, Client, Direct).
 
 ## Was fertig ist
 
-Datenweg MATLAB → Server → Brillen (Protokoll v2, Spatial Box, 2 Frames in Flight, zstd, Late Join), Freeze, Clear, Farbmenü, Raum-Menü, Rahmen je Ebene, Serversuche per Broadcast, Avatare, Super Jump nur nach Freischalten (X/A halten) mit roter Warnung, Controller-Interface als Szene, Farbwechsel auf Y/B, kollaboratives Sketching, PC-Versionen (umgesetzt, nicht getestet). Funktionsbeschreibung: [VIEWER.md](VIEWER.md), Aufbau: [ARCHITECTURE.md](ARCHITECTURE.md).
+Datenweg MATLAB → Server → Brillen (Protokoll v2, Spatial Box, 2 Frames in Flight, zstd, Late Join), Freeze, Clear, Farbmenü, Raum-Menü, Rahmen je Ebene, Serversuche per Broadcast (dauerhaft), Serverauswahl in VR (Y/B lang, gemerkter Server, Servername), Passthrough pro Brille (Grip lang, ungetestet), aufgeräumtes PC-Startmenü (CLIENT, SERVER, SERVER + CLIENT), Avatare, Super Jump nur nach Freischalten (X/A halten) mit roter Warnung, Controller-Interface als Szene, Farbwechsel auf Y/B, kollaboratives Sketching, PC-Versionen (umgesetzt, nicht getestet). Funktionsbeschreibung: [VIEWER.md](VIEWER.md), Aufbau: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Was offen ist
 
-Aktuelle Liste: [plan.md](plan.md). Kurz: Serverauswahl im Interface mit Merken des letzten Servers, Elevator als Variante zum Super Jump, Test mit mehreren Brillen (Sketching, Serversuche, Clear), Messung mit 8 Brillen, Buffer-File, Simulationskörper greifen, MATLAB-Ordner ins Repo, Tags `v1.0.0` und `v1.1.0`. Das physische Einmessen des Raums ist eine Aufgabe ohne Code.
+Aktuelle Liste: [plan.md](plan.md). Kurz: **Interface überarbeiten (nächster Schritt)**, Test von Serverauswahl und Passthrough auf den Brillen (APK 1.261209.7), Elevator als Variante zum Super Jump, Test mit mehreren Brillen (Sketching, Serversuche, Clear), Messung mit 8 Brillen, Buffer-File, Simulationskörper greifen, MATLAB-Ordner ins Repo, Tags `v1.0.0` und `v1.1.0`. Das physische Einmessen des Raums ist eine Aufgabe ohne Code. Die Deckkraft (Alpha) auf Flächen ist zurückgestellt, Versuche und Ideen in ARCHITECTURE.md (Abschnitt Alpha und Transparenz).
 
 ## Hinweise für den KI-Chat
 

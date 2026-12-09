@@ -1,12 +1,12 @@
 # Plan: offene Aufgaben
 
-Stand 2026-12-02. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](ARCHITECTURE.md). Erledigtes und Verworfenes: [ARCHIVE.md](ARCHIVE.md). Zurück zur [README](../README.md).
+Stand 2026-12-09. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](ARCHITECTURE.md). Erledigtes und Verworfenes: [ARCHIVE.md](ARCHIVE.md). Zurück zur [README](../README.md).
 
 ## Inhalt
 
 - [Tests auf Hardware](#tests-auf-hardware)
 - [Datenverteilung](#datenverteilung)
-- [Nächste Aufgaben](#nächste-aufgaben-stand-2026-12-02)
+- [Nächste Aufgaben](#nächste-aufgaben-stand-2026-12-09)
 - [Neue Funktionen](#neue-funktionen)
 - [Aufräumen und Veröffentlichen](#aufräumen-und-veröffentlichen)
 - [Situs-Seite](#situs-seite)
@@ -19,6 +19,9 @@ Stand 2026-12-02. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](AR
 - [ ] Direktmodus auf der Brille: Trigger ohne Server, IP-Hinweis im Raum, MATLAB an die Brillen-IP.
 - [ ] Phase 1 mit mehreren Brillen ([plan_phase1.md](plan_phase1.md)): Sketching gleichzeitig und Late Join, Löschen fremder Striche, Framerate bei vielen Strichen, Serversuche ohne feste IP, Clear (`C`) auf allen Brillen. Mit einer Brille ist Phase 1 bereits geprüft und nachgebessert.
 - [ ] Super Jump: Freischalten per Long-Press auf X/A (Standard `ax_touch`, Profil `touch_controller`), Y/B ist die Farbe.
+- [ ] **Serverauswahl (APK 1.261209.7):** zwei Server mit Namen im LAN starten (PC-Menü SERVER oder `--server --name=<Name>`), Brille zeigt beide in der HUD-Zeile "Server (hold Y/B to select)", Y/B lange halten wechselt und verbindet neu, Wahl bleibt nach Neustart der Brille, Start mit ausgeschaltetem gemerkten Server nimmt den ersten gefundenen.
+- [ ] **Passthrough (APK 1.261209.7):** Grip lange halten schaltet den Hintergrund durchsichtig (Einstellung `xr/openxr/extensions/htc/passthrough=true`). Zeigt das HUD "not supported (modes ...)", die Modi notieren (Wave-Version mindestens 2.5.0, VBMS-Berechtigung). Bekannt: Grip löscht auch Skizzen, wenn ein Strich berührt wird.
+- [ ] **PC-Startmenü neu:** CLIENT (ohne IP: Suche, gemerkter Server zuerst), SERVER (mit Servername), SERVER + CLIENT (immer offen fürs LAN).
 - [ ] Spatial Box: Rahmen deckungsgleich mit den Daten?
 - [ ] Boost-Sprung: Verlauf (Wurf auf 4 m in 1,2 s, Sinken über 6,8 s) realistisch? Ringsäule bei der zweiten Brille.
 - [ ] Freeze auf mehreren Brillen, auch Late Join während Freeze.
@@ -39,10 +42,12 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 - [ ] **Entscheidung** nach den Messungen: Einzelstreams mit Kabel reichen, oder unzuverlässig, oder Stream an alle.
 - [ ] Optional: Jitter-Puffer von einem Frame (Serverzeit liegt im Frame), `ACK_TIMEOUT_MS` anpassen, Daten von P und C gesondert prüfen.
 
-## Nächste Aufgaben (Stand 2026-12-02)
+## Nächste Aufgaben (Stand 2026-12-09)
 
 - [ ] **Physischen Raum neu einmessen** (rein physische Aufgabe, kein Code): Raum ausmessen, Ausrichtung zum echten Raum prüfen. Die Werte können danach über das Raum-Menü (`T`) und die Settings `situs_core/room/*` eingetragen werden. Marker-Ausrichtung (Situs `docs/plan_marker_ausrichtung.md`) ist ein späteres, eigenes Thema.
 - [x] **Serverauswahl im Interface mit Gedächtnis:** gefundene Server als Liste (Name, IP) in VR und am PC, Auswahl per Controller, **letzter Server** wird gemerkt und beim nächsten Start bevorzugt. Baut auf `NetworkManager.found_servers()` auf. Entwurf: [plan_phase1.md](plan_phase1.md#später-mehrere-server-im-lan). Heute gewinnt der erste gefundene Server.
+- [ ] **Interface überarbeiten** (nächster Schritt): Controller-HUD (FPS, Farbe, Server, Passthrough, Super Jump, Warnung) und die Server-Menüs (Farben `M`, Raum `T`, Buttons unten rechts) einheitlich und übersichtlich gestalten. Zuerst klären: welche Zeilen am Controller dauerhaft, welche nur auf Abruf, Platz am Stab, Lesbarkeit in VR, Bedienung der Menüs mit Maus und Tastatur sowie evtl. am Controller. Controller-Interface liegt als Szene in Situs-Core (`xr_player.tscn`), Server-Menüs in `godot/`.
+- [ ] **Deckkraft (Alpha) auf Höhen- und 2D-Flächen** (zurückgestellt): Versuche und Ideen in [ARCHITECTURE.md](ARCHITECTURE.md#alpha-und-transparenz). Die Deckkraft ist im Farbmenü derzeit abgeschaltet.
 - [ ] **Elevator:** Alternative oder Variante zum Super Jump, um in der Höhe zu fahren. Noch zu klären: Bedienung (Controller-Taste oder Körper), Höhe und Geschwindigkeit, ob für alle oder nur für die eigene Sicht, Verhältnis zur Freischaltung per X/A (heute `jump/requires_activation`). Setzt auf `jump_boost.gd` und den Settings `jump/*` in Situs Core auf.
 
 ## Neue Funktionen
@@ -75,4 +80,6 @@ Siehe `docs/plan.md` im Situs-Core-Repo.
 
 - Header-only P-Frames (0 Partikel) werden in `udp_receiver.gd` verworfen, die Ebene bleibt auf dem letzten Stand.
 - Ein Frame, der beim Einfrieren noch unterwegs ist, kann auf einzelnen Brillen um einen Frame abweichen.
+- Deckkraft (Alpha) wirkt nur in Volumen und Schnitten und ist im Farbmenü abgeschaltet, siehe [Alpha und Transparenz](ARCHITECTURE.md#alpha-und-transparenz).
+- Passthrough: Ob die Focus Vision über `XR_HTC_passthrough` den Alpha-Blend-Modus anbietet, ist ungetestet.
 - `udpDemo` zeigt das Endbild von `agg2d`/`agg3d` nicht (siehe oben).
