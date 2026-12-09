@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Passthrough sperrt Super Jump (2026-12-09, APK 1.261209.8)
+- Bei aktivem Passthrough ist der Super Jump gesperrt (HUD "SUPER JUMP blocked", keine Warnung). Ungetestet auf der Brille.
+
 ### Rollback Deckkraft (2026-12-09, APK 1.261209.7)
 - Im Farbmenü ist die Deckkraft (Alpha) nicht mehr einstellbar, Verläufe sind immer deckend (Farbmenü ist nur am Server, keine neue APK nötig).
 - Die Versuche, die Deckkraft des Verlaufs auf Höhen- und 2D-Flächen zu nutzen (Alpha-Hash, Alpha-Blending, `depth_prepass_alpha`, Seiten-Schalter `S`), sind zurückgenommen. Sie lieferten Sortierfehler bzw. verwaschene Farben. Die Flächen sind wieder deckend. Volumen und Schnitte nutzen die Deckkraft weiter. Offen: eine andere Lösung (z. B. Tiefenvorpass mit Schwellwert oder Alpha-to-Coverage).
