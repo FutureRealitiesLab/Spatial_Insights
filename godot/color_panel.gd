@@ -1,5 +1,5 @@
 extends PanelContainer
-## Farbmenue am Server: Verlauf mit 2 bis 5 Farbpunkten (Farbe, Deckkraft, Position),
+## Farbmenue am Server: Verlauf mit 2 bis 5 Farbpunkten (Farbe, Position),
 ## Vorlagen und Wertebereich. Die Aenderungen gehen als Signale an die Szene, die sie ueber
 ## SimulationRelay an alle Clients verteilt.
 
@@ -145,8 +145,8 @@ func _slider(value: float) -> HSlider:
 func _add_row(color: Color, offset: float) -> void:
 	var row := HBoxContainer.new()
 	var picker := ColorPickerButton.new()
-	picker.color = color   # der Alphawert ist die Deckkraft
-	picker.edit_alpha = true
+	picker.color = Color(color.r, color.g, color.b, 1.0)   # Deckkraft ist nicht einstellbar (immer 1)
+	picker.edit_alpha = false
 	picker.focus_mode = Control.FOCUS_NONE
 	picker.custom_minimum_size = Vector2(56.0, 28.0)
 	picker.color_changed.connect(func(_c: Color) -> void: _emit_gradient())
@@ -171,7 +171,7 @@ func _gradient() -> Dictionary:
 	var colors := PackedColorArray()
 	for stop: Array in stops:
 		offsets.append(stop[0])
-		colors.append(stop[1])
+		colors.append(Color(stop[1].r, stop[1].g, stop[1].b, 1.0))
 	return {"offsets": offsets, "colors": colors}
 
 
