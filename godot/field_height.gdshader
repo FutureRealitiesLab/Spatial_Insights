@@ -40,6 +40,10 @@ void fragment() {
 	float dzdy = height * (hu - hd) / (2.0 * dvy * extent.y);
 	vec3 n_local = normalize(vec3(-dzdx, -dzdy, 1.0));
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n_local, 0.0)).xyz);
-	ALBEDO = apply_colormap(nearest ? sample_val(UV) : v_val).rgb;
+	vec4 c = apply_colormap(nearest ? sample_val(UV) : v_val);
+	ALBEDO = c.rgb;
+	// Deckkraft des Verlaufs per Alpha-Hash (Dithering): schreibt Tiefe, braucht keine Sortierung.
+	ALPHA = c.a;
+	ALPHA_HASH_SCALE = 1.0;
 	ROUGHNESS = 0.8;
 }
