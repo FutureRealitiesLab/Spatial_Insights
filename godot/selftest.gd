@@ -62,7 +62,7 @@ func _ext_header(magic: String, dims: Array, vspan: Array, nostates: int) -> Pac
 			h.resize(12)
 			h.encode_u32(0, dims[0])
 			h.encode_u32(4, dims[1])
-			if magic[2] == "m":
+			if magic[2] == "m" or magic[2] == "v":
 				h.encode_u32(8, dims[2])
 			else:
 				h.encode_float(8, vspan[0])   # fps
@@ -269,6 +269,15 @@ func _test_neurons(r: Node, view: Node) -> void:
 			"vspan": [], "nostates": 0, "fps": 6.0}, long)
 	var img: Image = (view.layers["N3a0"].act.tex as ImageTexture).get_image()
 	_check(img.get_width() == 4 and img.get_height() == 16384 and img.get_pixel(3, 0).r8 == 99, "neuron blocks")
+	# Film (N2v): Kopf und Groesse; Abspielen braucht eine echte Theora-Datei (nicht im Test).
+	var ogv := PackedByteArray()
+	ogv.resize(150)
+	for p in _packets("N2v0", 31, 1, [150, 256, 144], [], 0, ogv, 64):
+		r.handle_packet(p)
+	var vf: Dictionary = r.pop_frame()
+	_check(not vf.is_empty() and vf.info.dims == [150, 256, 144] and vf.payload.size() == 150, "neuron video frame")
+	var nv2 := load("res://neuron_view.gd")
+	_check(absf(nv2.seconds_at({"anchor_ms": now - 2000.0, "pos": 5.0, "playing": true, "speed": 0.5}, 0.0) - 6.0) < 0.05, "video seconds")
 
 ## Partikelpositionen sind absolut in den Einheiten der Box (PROTOCOL.md): nichts umrechnen.
 func _test_absolute_particles(view: Node) -> void:

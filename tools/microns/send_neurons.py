@@ -10,14 +10,19 @@ Aktivitaet:
   --test-signal           synthetisches Testsignal (zufaellige Calcium-artige Ausschlaege),
                           nur zum Pruefen der Darstellung, keine Messdaten.
 
+Film: --video stimulus.ogv (aus fetch_calcium.py video) zeigt auf einer Leinwand, was
+die Maus sah, synchron zur Aktivitaet. Die Leinwand liegt in --screen-box (Standard:
+hinten im Raum, 3,2 x 1,8 m, Blick in Richtung +y).
+
 Lage im Raum: Die Hirnoberflaeche ist oben (MICrONS-y zeigt in die Tiefe). Die Neuronen
 fuellen die Box, ohne Verzerrung. --scale setzt stattdessen Meter pro Mikrometer.
 
 Beispiel:
   python send_neurons.py neurons.npz --test-signal --address 127.0.0.1
 
-UDP verliert bei grossen Frames (das Mesh hat einige MB) gelegentlich Pakete. Darum sendet
-das Skript alle --repeat Sekunden erneut; Godot verwirft schon vollstaendige Frames.
+UDP verliert bei grossen Frames (Mesh und Film haben je 10 bis 25 MB) Pakete, wenn der
+Empfaenger zu langsam liest. Darum sendet das Skript gebremst (--pace) und alle --repeat
+Sekunden erneut; Godot fuellt nur die Luecken auf und verwirft vollstaendige Frames.
 """
 
 import argparse
@@ -74,8 +79,14 @@ def main() -> None:
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--activity", help=".npy [T x N]")
     src.add_argument("--test-signal", action="store_true")
+    ap.add_argument("--video", help=".ogv (Theora), laeuft synchron zur Aktivitaet")
+    ap.add_argument("--screen-box", type=float, nargs=6, default=[2.4, 5.6, 3.9, 3.95, 1.0, 2.8],
+                    metavar=("XMIN", "XMAX", "YMIN", "YMAX", "ZMIN", "ZMAX"),
+                    help="Leinwand: x und z spannen das Bild auf, y ist die Lage")
     ap.add_argument("--fps", type=float, default=6.3, help="Zeitschritte pro Sekunde der Aktivitaet")
     ap.add_argument("--seconds", type=float, default=120.0, help="Laenge des Testsignals")
+    ap.add_argument("--pace", type=float, default=0.01,
+                    help="Pause je UDP-Paket in s (langsamer bei langsamem Empfaenger)")
     ap.add_argument("--repeat", type=float, default=10.0,
                     help="alle so viele Sekunden erneut senden (gegen verlorene Pakete und fuer "
                          "spaeter gestartete Empfaenger), 0 = einmal. Beenden mit Strg+C")
@@ -99,20 +110,37 @@ def main() -> None:
         print("Achtung: synthetisches Testsignal, keine Messdaten.", file=sys.stderr)
         values = test_signal(n, args.seconds, args.fps)
 
-    snd = Sender(args.address, args.port, args.box)
+    video = None
+    if args.video:
+        video = (open(args.video, "rb").read(), *video_size(args.video))
+        print(f"Film {args.video}: {len(video[0]) / 1e6:.1f} MB, {video[1]} x {video[2]}", file=sys.stderr)
+    snd = Sender(args.address, args.port, args.box, pace_s=args.pace)
     print(f"{n} Neuronen, {len(points)} Punkte, {len(faces)} Dreiecke, Massstab {scale * 1000:.2f} mm/um, "
           f"Aktivitaet {values.shape[0]} Schritte bei {args.fps} Hz", file=sys.stderr)
     try:
-        loop(snd, args, points, d["normals"], neuron, faces, n, values)
+        loop(snd, args, points, d["normals"], neuron, faces, n, values, video)
     except KeyboardInterrupt:
         pass
 
 
-def loop(snd, args, points, normals, neuron, faces, n, values) -> None:
+def video_size(path: str) -> tuple[int, int]:
+    """Breite und Hoehe aus dem Theora-Kopf (erste Ogg-Seite)."""
+    head = open(path, "rb").read(4096)
+    i = head.find(b"\x80theora")
+    if i < 0:
+        sys.exit(f"{path} ist kein Theora-Video (.ogv).")
+    w = int.from_bytes(head[i + 14:i + 17], "big")   # Bildbreite (Pixel)
+    h = int.from_bytes(head[i + 17:i + 20], "big")
+    return w, h
+
+
+def loop(snd, args, points, normals, neuron, faces, n, values, video) -> None:
     while True:
         t = time.time()
         snd.send_mesh(0, points, normals, neuron, faces, n, frame_id=1)
         snd.send_activity(0, values, args.fps, frame_id=1)
+        if video:
+            snd.send_video(0, video[0], video[1], video[2], args.screen_box, frame_id=1)
         print(f"gesendet an {args.address}:{args.port} ({time.time() - t:.1f} s)", file=sys.stderr)
         if args.repeat <= 0:
             break

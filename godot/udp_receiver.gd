@@ -283,7 +283,7 @@ func header_cellular(pkt: PackedByteArray) -> Dictionary:
 
 
 ## Neuronen: N3m dims [Punkte Dreiecke Neuronen], N3a dims [Schritte Neuronen] und fps
-## (float32 bei Byte 52). Payload-Format: neuron_view.gd.
+## (float32 bei Byte 52), N2v dims [Bytes Breite Hoehe]. Payload-Format: neuron_view.gd.
 func header_neuron(pkt: PackedByteArray, magic: String) -> Dictionary:
 	if magic.substr(1, 2) == "3m":
 		var dims := _read_dims(pkt, 3)
@@ -291,6 +291,12 @@ func header_neuron(pkt: PackedByteArray, magic: String) -> Dictionary:
 			return {}
 		return {"dims": dims, "vspan": [], "nostates": 0, "box": _read_box(pkt),
 				"required_bytes": dims[0] * 20 + dims[1] * 12}
+	if magic.substr(1, 2) == "2v":
+		var dims := _read_dims(pkt, 3)   # Bytes, Breite, Hoehe
+		if dims.min() < 1:
+			return {}
+		return {"dims": dims, "vspan": [], "nostates": 0, "box": _read_box(pkt),
+				"required_bytes": dims[0]}
 	if magic.substr(1, 2) == "3a":
 		var dims := _read_dims(pkt, 2)
 		var fps := pkt.decode_float(52)

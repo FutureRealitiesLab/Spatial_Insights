@@ -3,3 +3,6 @@
 *.npy
 *.csv
 __pycache__/
+*.ogv
+traces.json
+nuclei.txt

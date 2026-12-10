@@ -130,7 +130,7 @@ Ein vierstelliger Magic wählt Datenformat und Darstellung: Datentyp (`S` Skalar
 | `S3v<a>`, `C3v<a>` | Volumen mit Deckkraft `a` | `[ny nx nz]` |
 | `V2p/V3p`, `V2q/V3q` | Gitterpunkte bzw. Pfeile | `[ny nx nz 2/3]` |
 | `P2p/P3p`, `P2q/P3q` | Partikel bzw. Partikelvektoren | `[N nd]` oder `[N 2*nd]` |
-| `N3m<k>`, `N3a<k>` | Neuronen-Meshes und ihre Aktivität (Zeitreihe oder live), Prototyp | Python-Sender, [docs/NEURONS.md](docs/NEURONS.md) |
+| `N3m<k>`, `N3a<k>`, `N2v<k>` | Neuronen-Meshes, ihre Aktivität (Zeitreihe oder live) und ein Film dazu auf einer Leinwand, Prototyp | Python-Sender, [docs/NEURONS.md](docs/NEURONS.md) |
 
 Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P) über `MultiMesh`-Instanzen. Alle Details, Achsen, Wertebereich, Spatial Box: [docs/MATLAB.md](docs/MATLAB.md). Pipeline je Magic: [docs/VIEWER.md](docs/VIEWER.md#visualisierungspipeline-je-magic).
 

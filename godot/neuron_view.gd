@@ -8,7 +8,10 @@ extends RefCounted
 ## N3a<k>  Aktivitaet je Neuron. dims = [Schritte T, Neuronen N], info.fps.
 ##         Payload uint8 [T x N], zeitschrittweise. T = 1: Live-Wert (z. B. aus MATLAB),
 ##         T > 1: Zeitreihe, die jede Instanz selbst abspielt (Zeit siehe frame_at()).
-## Mesh und Aktivitaet mit gleicher Ziffer k gehoeren zusammen, die Reihenfolge der
+## N2v<k>  Film zur Zeitreihe (z. B. was die Maus sah). dims = [Bytes, Breite, Hoehe],
+##         Payload: Ogg-Theora-Datei. Die Box ist die Leinwand: x und z spannen das Bild
+##         auf, y ist die Lage (Blick in Richtung +y). Zeit 0 = Schritt 0 von N3a<k>.
+## Mesh, Aktivitaet und Film mit gleicher Ziffer k gehoeren zusammen, die Reihenfolge der
 ## Ankunft ist egal.
 
 const SHADER := preload("res://neuron.gdshader")
@@ -121,17 +124,97 @@ static func link(mesh_layer: Dictionary, act_layer: Dictionary) -> void:
 	mat.set_shader_parameter("act_steps", act.steps)
 
 
+## Leinwand mit Film. Die Datei wird unter user:// abgelegt (Godot spielt Theora nur aus
+## Dateien), ein unsichtbarer VideoStreamPlayer liefert die Textur.
+static func build_video(layer: Dictionary, magic: String, info: Dictionary, payload: PackedByteArray) -> bool:
+	if payload.size() != int(info.dims[0]):
+		return false
+	var path := "user://neuron_video_%s.ogv" % magic[3]
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_warning("N2v: %s nicht schreibbar." % path)
+		return false
+	file.store_buffer(payload)
+	file.close()
+	if layer.has("video_player"):
+		(layer.video_player as Node).queue_free()
+		(layer.video_inst as Node).queue_free()
+	var stream := VideoStreamTheora.new()
+	stream.file = ProjectSettings.globalize_path(path)
+	var player := VideoStreamPlayer.new()
+	player.stream = stream
+	player.volume = 0.0
+	player.modulate = Color(1, 1, 1, 0)   # nur die Textur wird gebraucht
+	player.size = Vector2(1, 1)
+	layer.root.add_child(player)
+
+	var o: Vector3 = layer.o
+	var e: Vector3 = layer.e
+	var y := o.y + e.y / 2.0
+	var verts := PackedVector3Array([Vector3(o.x, y, o.z), Vector3(o.x + e.x, y, o.z),
+			Vector3(o.x + e.x, y, o.z + e.z), Vector3(o.x, y, o.z + e.z)])
+	var uvs := PackedVector2Array([Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_texture = player.get_video_texture()
+	mesh.surface_set_material(0, mat)
+	var inst := MeshInstance3D.new()
+	inst.mesh = mesh
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layer.root.add_child(inst)
+	layer.video_player = player
+	layer.video_inst = inst
+	layer.video_mat = mat
+	return true
+
+
+## Haelt den Film auf der Abspielzeit (springt bei mehr als 0,3 s Abweichung).
+## `duration` > 0: Laenge der Zeitreihe, der Film laeuft dann in derselben Schleife.
+static func sync_video(layer: Dictionary, playback: Dictionary, local_start_ms: float, duration: float) -> void:
+	var player: VideoStreamPlayer = layer.video_player
+	if not player.is_inside_tree():
+		return
+	if not player.is_playing():
+		player.play()
+		# Die Textur gibt es erst nach dem Start, das Material neu verbinden.
+		(layer.video_mat as StandardMaterial3D).albedo_texture = player.get_video_texture()
+	var length := player.get_stream_length()
+	var span := duration if duration > 0.0 else length
+	var t := seconds_at(playback, local_start_ms)
+	if span > 0.0:
+		t = fposmod(t, span)
+	var playing := bool(playback.get("playing", true))
+	if t >= length - 0.05:
+		player.paused = true   # Zeitreihe laenger als der Film: letztes Bild stehen lassen
+		return
+	player.paused = not playing
+	if absf(player.stream_position - t) > (0.3 if playing else 0.04):
+		player.stream_position = t
+
+
+## Abspielposition in Sekunden (ohne Schleife) aus dem Abspielzustand.
+static func seconds_at(playback: Dictionary, local_start_ms: float) -> float:
+	var anchor: float = float(playback.get("anchor_ms", 0.0))
+	var pos: float = float(playback.get("pos", 0.0))
+	if anchor <= 0.0:
+		anchor = local_start_ms
+	if bool(playback.get("playing", true)):
+		pos += (Time.get_unix_time_from_system() * 1000.0 - anchor) / 1000.0 * float(playback.get("speed", 1.0))
+	return pos
+
+
 ## Aktueller Zeitschritt (mit Nachkomma) aus dem Abspielzustand.
 ## playback = {anchor_ms (Unix-Zeit in ms), pos (s), speed, playing}; anchor_ms = 0 heisst
 ## lokal ab `local_start_ms` abspielen (z. B. ohne Server).
 static func frame_at(playback: Dictionary, act: Dictionary, local_start_ms: float) -> float:
 	if act.steps <= 1 or act.fps <= 0.0:
 		return 0.0
-	var now_ms := Time.get_unix_time_from_system() * 1000.0
-	var anchor: float = float(playback.get("anchor_ms", 0.0))
-	var pos: float = float(playback.get("pos", 0.0))
-	if anchor <= 0.0:
-		anchor = local_start_ms
-	if bool(playback.get("playing", true)):
-		pos += (now_ms - anchor) / 1000.0 * float(playback.get("speed", 1.0))
-	return fposmod(pos * act.fps, float(act.steps))
+	return fposmod(seconds_at(playback, local_start_ms) * act.fps, float(act.steps))

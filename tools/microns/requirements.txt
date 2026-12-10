@@ -8,3 +8,4 @@ fast-simplification
 caveclient
 pynwb
 remfile
+imageio-ffmpeg

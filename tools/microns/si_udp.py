@@ -12,6 +12,10 @@ Bisher nur die Neuronen-Magics:
           (erst alle Neuronen von Schritt 0, dann Schritt 1, ...), 0..255 = 0..1.
           T = 1 ist ein Live-Frame (z. B. aus einer Simulation), T > 1 spielen die
           Brillen selbst ab, im Takt des Servers. Gehoert zum Mesh N3m<k> mit gleichem k.
+  N2v<k>  Film zur Zeitreihe N3a<k> (z. B. was die Maus sah), einmal senden.
+          Header: uint32 Bytes, uint32 Breite, uint32 Hoehe. Payload: Ogg-Theora-Datei.
+          Die Box ist die Leinwand: x und z spannen das Bild auf, y ist die Lage
+          (Blick in Richtung +y, x nach rechts, z nach oben). Zeit 0 = Schritt 0 von N3a<k>.
 
 Gemeinsamer Header (44 Byte, little-endian): Magic (4 ASCII), Session, Frame, Chunk,
 Chunk-Anzahl (uint32), Box [xmin xmax ymin ymax zmin zmax] (float32). Jedes Datagramm
@@ -30,7 +34,7 @@ MAX_DATAGRAM = 65000
 
 class Sender:
     def __init__(self, address: str = "127.0.0.1", port: int = 4242,
-                 box=(0.0, 8.0, 0.0, 4.0, 0.0, 3.0), pace_s: float = 0.002):
+                 box=(0.0, 8.0, 0.0, 4.0, 0.0, 3.0), pace_s: float = 0.01):
         self.addr = (address, port)
         self.box = tuple(float(b) for b in box)
         self.session = random.getrandbits(32)
@@ -39,7 +43,9 @@ class Sender:
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * 1024 * 1024)
 
-    def _send(self, magic: str, type_header: bytes, payload: bytes, frame_id: int | None = None) -> int:
+    def _send(self, magic: str, type_header: bytes, payload: bytes, frame_id: int | None = None,
+              box=None) -> int:
+        box = tuple(float(b) for b in box) if box is not None else self.box
         if frame_id is None:
             frame_id = self.frames.get(magic, 0) + 1
         self.frames[magic] = frame_id
@@ -48,10 +54,13 @@ class Sender:
         count = max(1, -(-len(payload) // step))
         for i in range(count):
             head = (magic.encode("ascii") + struct.pack("<4I", self.session, frame_id, i, count)
-                    + struct.pack("<6f", *self.box) + type_header)
+                    + struct.pack("<6f", *box) + type_header)
             self.sock.sendto(head + payload[i * step:(i + 1) * step], self.addr)
             if self.pace_s:
-                time.sleep(self.pace_s)   # sonst laeuft der Empfangspuffer ueber
+                # Godot liest den Socket einmal pro Bild, der Puffer des Betriebssystems fasst
+                # nur wenige Pakete (Linux ~208 KB). 10 ms je Paket (~6,5 MB/s) schafft ein
+                # Server mit 60 Bildern pro Sekunde.
+                time.sleep(self.pace_s)
         return frame_id
 
     def send_mesh(self, k: int, points: np.ndarray, normals: np.ndarray, neuron: np.ndarray,
@@ -70,3 +79,7 @@ class Sender:
         q = np.round(np.clip(a, 0.0, 1.0) * 255.0).astype(np.uint8)
         t, n = q.shape
         return self._send(f"N3a{k}", struct.pack("<2If", t, n, fps), q.tobytes(), frame_id)
+
+    def send_video(self, k: int, ogv: bytes, width: int, height: int, screen_box,
+                   frame_id: int | None = None) -> int:
+        return self._send(f"N2v{k}", struct.pack("<3I", len(ogv), width, height), ogv, frame_id, screen_box)

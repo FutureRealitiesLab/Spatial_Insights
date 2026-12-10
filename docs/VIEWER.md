@@ -59,6 +59,7 @@ Gemeinsamer Ablauf in `scene_view.show_frame`:
 | `P2q`/`P3q<c>` (Partikelvektoren) | keine Textur | Pfeil-`MultiMesh` | Position plus Verschiebung |
 | `N3m<k>` (Neuronen) | Mesh mit Normalen, Neuronen-Index als `CUSTOM0` | `neuron.gdshader`, Licht aus Blickrichtung | Punkte und Normalen einmal in Arrays umsetzen (`neuron_view.gd`) |
 | `N3a<k>` (Aktivität) | R8-Textur Neuronen x Zeitschritte | färbt `N3m<k>`, Zeit aus `view_settings.playback` | keine, Payload geht direkt in die Textur |
+| `N2v<k>` (Film) | Videotextur eines unsichtbaren `VideoStreamPlayer` | Leinwand in der Spatial Box, synchron zu `N3a<k>` | Theora-Datei nach `user://` schreiben, bei Abweichung springen |
 
 Weitere Punkte:
 

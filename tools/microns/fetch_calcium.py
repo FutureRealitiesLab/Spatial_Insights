@@ -1,6 +1,6 @@
 """Gemessene Calcium-Aktivitaet koregistrierter MICrONS-Neuronen holen.
 
-Zwei Schritte, dazwischen fetch_meshes.py:
+Drei Schritte, dazwischen fetch_meshes.py:
 
   1. select: Neuronen eines Scans waehlen, die sowohl im EM-Volumen als auch in der
      Calcium-Messung gefunden wurden (CAVE-Tabelle coregistration_manual_v4).
@@ -9,12 +9,15 @@ Zwei Schritte, dazwischen fetch_meshes.py:
   3. traces: Fluoreszenz dieser Neuronen aus der NWB-Datei des Scans (DANDI 000402)
      lesen, nur die noetigen Teile, in der Reihenfolge von neurons.npz. Schreibt
      traces.npy [T x N] (dF/F) und traces.json (fps, Zeitfenster, Quelle).
+  4. video (optional): den Film, den die Maus sah, im selben Zeitfenster als
+     stimulus.ogv (Theora, 30 Bilder pro Sekunde, Graustufen 256 x 144).
 
 Beispiel:
   python fetch_calcium.py select --session 9 --scan 3 --count 40
   python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
   python fetch_calcium.py traces --npz neurons.npz --start-min 10 --minutes 10
-  python send_neurons.py neurons.npz --activity traces.npy --fps 8.62
+  python fetch_calcium.py video            # Film der Maus im selben Zeitfenster
+  python send_neurons.py neurons.npz --activity traces.npy --fps 8.62 --video stimulus.ogv
 
 CAVE braucht einen Token (caveclient liest ihn aus ~/.cloudvolume/secrets oder
 --token; in Cloud-Umgebungen mit Proxy genuegt ein Platzhalter).
@@ -119,10 +122,58 @@ def traces(args) -> None:
     np.save(args.out, dff.astype(np.float32))
     meta = {"source": f"DANDI {DANDISET} {path}", "session": session, "scan": scan, "fps": fps,
             "start_s": first / fps, "frames": count, "nuclei": order,
+            # Uhrzeit der Messung (gleiche Uhr wie der Film): Beginn und Ende des Fensters
+            "t_start": float(ts[first]), "t_end": float(ts[first + count - 1]) + 1.0 / fps,
             "note": "dF/F, Grundlinie 10. Perzentil im Fenster, gleitender Mittelwert ueber 3 Bilder"}
     json.dump(meta, open(args.out.replace(".npy", "") + ".json", "w", encoding="utf-8"), indent=1)
     print(f"{args.out}: {count} Bilder ({count / fps / 60:.1f} min ab {first / fps / 60:.1f} min) "
           f"x {len(order)} Neuronen, {fps:.2f} Hz", file=sys.stderr)
+
+
+def video(args) -> None:
+    """Den Film, den die Maus sah, im Zeitfenster von traces.json als Theora (.ogv) speichern."""
+    from concurrent.futures import ThreadPoolExecutor
+    import h5py
+    import imageio_ffmpeg
+    import remfile
+    meta = json.load(open(args.meta, encoding="utf-8"))
+    url, path = nwb_url(meta["session"], meta["scan"])
+    f = h5py.File(remfile.File(url), "r")
+    name = next(k for k in f["acquisition"].keys() if k.startswith("Video: stimulus"))
+    vt = f[f"acquisition/{name}/timestamps"][:]
+    src_fps = float(1.0 / np.median(np.diff(vt)))
+    step = max(1, round(src_fps / args.fps))
+    first = int(np.searchsorted(vt, meta["t_start"]))
+    last = int(np.searchsorted(vt, meta["t_end"]))
+    idx = np.arange(first, last, step)
+    shape = f[f"acquisition/{name}/data"].shape   # [n, h, w, 3], Graustufen in allen Kanaelen
+    h, w = shape[1], shape[2]
+    print(f"Lese {len(idx)} Filmbilder ({src_fps:.0f} Hz, jedes {step}.) aus {path} ...", file=sys.stderr)
+
+    parts = np.array_split(idx, args.threads)
+
+    def read(part):
+        if len(part) == 0:
+            return np.zeros((0, h, w), np.uint8)
+        g = h5py.File(remfile.File(url), "r")   # eigene Verbindung je Thread
+        d = g[f"acquisition/{name}/data"]
+        return d[int(part[0]):int(part[-1]) + 1:step, :, :, 0]
+
+    with ThreadPoolExecutor(args.threads) as pool:
+        frames = np.concatenate(list(pool.map(read, parts)))
+    out_fps = src_fps / step
+    # Theora mit Schluesselbild jede Sekunde (schnelles Springen beim Abspielen).
+    writer = imageio_ffmpeg.write_frames(args.out, (w, h), pix_fmt_in="gray", fps=out_fps,
+                                         codec="libtheora", quality=None,
+                                         output_params=["-q:v", str(args.quality), "-g", str(round(out_fps))],
+                                         macro_block_size=1)
+    writer.send(None)
+    for fr in frames:
+        writer.send(np.ascontiguousarray(fr))
+    writer.close()
+    import os
+    print(f"{args.out}: {len(frames)} Bilder, {w} x {h}, {out_fps:.1f} Hz, "
+          f"{len(frames) / out_fps / 60:.1f} min, {os.path.getsize(args.out) / 1e6:.1f} MB", file=sys.stderr)
 
 
 def main() -> None:
@@ -143,8 +194,14 @@ def main() -> None:
     t.add_argument("--start-min", type=float, default=10.0)
     t.add_argument("--minutes", type=float, default=10.0)
     t.add_argument("--out", default="traces.npy")
+    v = sub.add_parser("video", help="Film der Maus im Zeitfenster als .ogv")
+    v.add_argument("--meta", default="traces.json", help="Zeitfenster aus dem traces-Schritt")
+    v.add_argument("--fps", type=float, default=30.0, help="Bilder pro Sekunde (Quelle: 60)")
+    v.add_argument("--quality", type=int, default=4, help="Theora-Qualitaet 0..10 (4: 10 min etwa 16 MB)")
+    v.add_argument("--threads", type=int, default=6)
+    v.add_argument("--out", default="stimulus.ogv")
     args = ap.parse_args()
-    select(args) if args.cmd == "select" else traces(args)
+    {"select": select, "traces": traces, "video": video}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,8 @@ extends Node3D
 ## V 2q/3q<c> Pfeile mit exakter Laenge (c: 0 Farbe nach Betrag aus dem Verlauf, 1..9 feste Farbe)
 ## P 2p/3p<c> Partikel (c: 0 Farbe nach Geschwindigkeit aus dem Verlauf, 1..9 feste Farbe)
 ## P 2q/3q<c> Partikelvektoren (auch Strassen), wie V q
-## N 3m<k>    Neuronen-Meshes, N 3a<k> Aktivitaet je Neuron dazu (Modul neuron_view.gd)
+## N 3m<k>    Neuronen-Meshes, N 3a<k> Aktivitaet je Neuron dazu, N 2v<k> Film auf einer
+##            Leinwand, synchron zur Aktivitaet (Modul neuron_view.gd)
 ##
 ## Koordinaten wie in MATLAB (x, y, z); die Node `Plot` dreht sie so, dass z in
 ## Godot nach oben zeigt. Texturen sind [ny nx nz] (Breite ny, Hoehe nx) und werden roh aus dem
@@ -274,6 +275,13 @@ func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary,
 				return false
 			_apply_colors(layer.neuron_mat)
 			NeuronView.link(layer, layers.get("N3a" + k, {}))
+		"2v":
+			if not NeuronView.build_video(layer, magic, info, payload):
+				return false
+			if rebuild:
+				layer.video_start_ms = Time.get_unix_time_from_system() * 1000.0
+				(layer.frame as Node3D).visible = false
+				layer.erase("frame")
 		"3a":
 			if not NeuronView.set_activity(layer, info, payload):
 				return false
@@ -293,6 +301,14 @@ func set_playback(value: Dictionary) -> void:
 
 func _process(_delta: float) -> void:
 	for layer: Dictionary in layers.values():
+		if layer.has("video_player"):
+			var act_of: Dictionary = layers.get("N3a" + (layer.magic as String)[3], {})
+			var duration := 0.0
+			var start_ms: float = layer.video_start_ms
+			if act_of.has("act") and act_of.act.steps > 1 and act_of.act.fps > 0.0:
+				duration = act_of.act.steps / act_of.act.fps
+				start_ms = act_of.act_start_ms
+			NeuronView.sync_video(layer, playback, start_ms, duration)
 		if not layer.has("neuron_mat"):
 			continue
 		var act_layer: Dictionary = layers.get("N3a" + (layer.magic as String)[3], {})

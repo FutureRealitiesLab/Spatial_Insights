@@ -10,11 +10,15 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 |---|---|
 | ![viele Neuronen aktiv](img/neurons_calcium_t30.png) | ![wenige Neuronen aktiv](img/neurons_calcium_t75.png) |
 
+![Leinwand mit dem Film, den die Maus sah, hinter den Neuronen](img/neurons_film.png)
+
+*Dahinter auf einer Leinwand der Film, den die Maus während der Messung sah, synchron zur Aktivität (Blick von vorn in den Raum).*
+
 ## Inhalt
 
 - [Idee](#idee)
 - [Ablauf](#ablauf)
-- [Magics N3m und N3a](#magics-n3m-und-n3a)
+- [Magics N3m, N3a und N2v](#magics-n3m-n3a-und-n2v)
 - [Abspielen](#abspielen)
 - [Werkzeuge in tools/microns](#werkzeuge-in-toolsmicrons)
 - [Detail und Leistung](#detail-und-leistung)
@@ -28,6 +32,7 @@ Spatial Insights bleibt die Basis, die Neuronen sind ein weiteres Darstellungsmo
 
 - **Geometrie einmal** (`N3m<k>`): die Meshes vieler Neuronen in einem Frame. Der Server hält ihn im Late-Join-Cache, neue Brillen bekommen ihn automatisch.
 - **Aktivität als Zeitreihe** (`N3a<k>`): eine Matrix Zeit x Neuronen, einmal gesendet. Jede Brille spielt sie selbst ab, im Takt des Servers. Pro Frame geht nichts mehr übers Netz.
+- **Film dazu** (`N2v<k>`): was die Maus während der Messung sah, auf einer Leinwand im Raum, synchron zur Zeitreihe.
 - **Aktivität live** (`N3a<k>` mit einem Zeitschritt): ein Wert pro Neuron und Frame, z. B. aus einer MATLAB-Simulation auf denselben Meshes.
 
 Die Daten kommen von einem Python-Sender (`tools/microns`), der dasselbe UDP-Protokoll spricht wie `udpSend` in MATLAB. Für die bestehenden MATLAB-Simulationen ändert sich nichts.
@@ -47,7 +52,9 @@ flowchart LR
   end
   NPZ --> SN["send_neurons.py"]
   TR --> SN
-  SN -- "UDP 4242<br/>N3m0, N3a0" --> SRV["Server<br/>(Godot)"]
+  CA --> VID["fetch_calcium.py video<br/>stimulus.ogv"]
+  VID --> SN
+  SN -- "UDP 4242<br/>N3m0, N3a0, N2v0" --> SRV["Server<br/>(Godot)"]
   SRV -- "ENet, Late Join" --> HMD["Brillen<br/>neuron_view.gd<br/>neuron.gdshader"]
 ```
 
@@ -55,7 +62,7 @@ flowchart LR
 2. `send_neurons.py` dreht die Daten in den Raum (Hirnoberfläche oben), passt sie in die Spatial Box ein und sendet Mesh und Aktivität.
 3. Der Server verteilt beides wie jeden anderen Frame. Die Brillen bauen das Mesh einmal und legen die Zeitreihe als Textur auf die GPU. Der Shader färbt jedes Neuron nach seinem Wert zur aktuellen Zeit.
 
-## Magics N3m und N3a
+## Magics N3m, N3a und N2v
 
 Gemeinsamer Header wie bei allen Magics (44 Byte, siehe [MATLAB.md](MATLAB.md#paketformat)), dann 12 Byte Typ-Header, dann die Nutzdaten. Gesamtkopf 56 Byte, little-endian.
 
@@ -63,8 +70,10 @@ Gemeinsamer Header wie bei allen Magics (44 Byte, siehe [MATLAB.md](MATLAB.md#pa
 |---|---|---|
 | `N3m<k>` | uint32 Punkte `nv`, uint32 Dreiecke `nf`, uint32 Neuronen `nn` | float32 Punkte `[nv x 3]` (absolut in Box-Einheiten, x y z, z oben), int8 Normalen `[nv x 4]` (x y z 0, ±127), float32 Neuronen-Index je Punkt `[nv]` (0 .. nn-1), uint32 Dreiecke `[nf x 3]` (gegen den Uhrzeigersinn von außen) |
 | `N3a<k>` | uint32 Zeitschritte `T`, uint32 Neuronen `N`, float32 Schritte pro Sekunde | uint8 `[T x N]` zeitschrittweise (erst alle Neuronen von Schritt 0, dann Schritt 1, ...), 0..255 entspricht 0..1 |
+| `N2v<k>` | uint32 Bytes, uint32 Breite, uint32 Höhe | Ogg-Theora-Datei (`.ogv`). Die Spatial Box ist die Leinwand: x und z spannen das Bild auf, y ist die Lage (Blick in Richtung +y, x nach rechts, z nach oben). Zeit 0 des Films = Schritt 0 von `N3a<k>` |
 
-- Mesh und Aktivität mit gleicher Ziffer `k` gehören zusammen, die Reihenfolge der Ankunft ist egal.
+- Mesh, Aktivität und Film mit gleicher Ziffer `k` gehören zusammen, die Reihenfolge der Ankunft ist egal.
+- Film: Godot spielt Theora nur aus Dateien, die Brille legt ihn unter `user://neuron_video_<k>.ogv` ab. Ein unsichtbarer `VideoStreamPlayer` liefert die Textur der Leinwand. Weicht der Film beim Abspielen mehr als 0,3 s von der Abspielzeit ab, springt er (angehalten: genau auf das Bild). Er läuft in derselben Schleife wie die Zeitreihe. Gemessen am 2026-12-10: 0,1 s Abweichung beim Abspielen, angehalten genau.
 - `T = 1` ist ein Live-Wert und wird sofort gezeigt. `T > 1` ist eine Zeitreihe, die abgespielt wird.
 - Grenzen: `N` bis 16384, `T * N` bis 16384² (lange Zeitreihen liegen in Blöcken nebeneinander in einer Textur).
 - Farbe: gemeinsame Farbtabelle (`R`, Farbmenü), Wertebereich wie bei den Feldern.
@@ -97,8 +106,10 @@ venv/bin/python fetch_calcium.py select --session 9 --scan 3 --count 40
 venv/bin/python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
 # 3. ihre Calcium-Kurven, 10 Minuten ab Minute 10 (nur dieser Ausschnitt wird geladen, ca. 20 s)
 venv/bin/python fetch_calcium.py traces --npz neurons.npz --start-min 10 --minutes 10
-# 4. senden (fps steht in traces.json)
-venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --address 192.168.x.y
+# 4. der Film, den die Maus sah, im selben Fenster (Theora, 30 Hz, etwa 16 MB fuer 10 min, ca. 4 min)
+venv/bin/python fetch_calcium.py video
+# 5. senden (fps steht in traces.json); --screen-box legt die Leinwand fest
+venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --video stimulus.ogv --address 192.168.x.y
 ```
 
 **Ohne CAVE-Token** (nur Form, Testsignal):
@@ -117,12 +128,12 @@ venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 6.3 --ad
 
 | Datei | Aufgabe |
 |---|---|
-| `fetch_calcium.py` | `select`: koregistrierte Neuronen eines Scans (CAVE `coregistration_manual_v4`, je Zellkern die beste Zuordnung, die nächsten zur Mitte). `traces`: Fluoreszenz aus der NWB-Datei (DANDI, nur der Ausschnitt), dF/F mit dem 10. Perzentil als Grundlinie, über 3 Bilder geglättet, in der Reihenfolge von `neurons.npz` |
+| `fetch_calcium.py` | `select`: koregistrierte Neuronen eines Scans (CAVE `coregistration_manual_v4`, je Zellkern die beste Zuordnung, die nächsten zur Mitte). `traces`: Fluoreszenz aus der NWB-Datei (DANDI, nur der Ausschnitt), dF/F mit dem 10. Perzentil als Grundlinie, über 3 Bilder geglättet, in der Reihenfolge von `neurons.npz`. `video`: Film im selben Zeitfenster (gleiche Uhr wie die Messung), jedes 2. Bild, Theora-Qualität 4 |
 | `fetch_meshes.py` | Auswahl, Meshes holen (gröbste Server-Stufe, die reicht), Bruchstücke verschmelzen, lose Teile entfernen, vereinfachen, Normalen |
 | `send_neurons.py` | Lage im Raum, Normierung der Aktivität (je Neuron 1. bis 99,5. Perzentil), Testsignal, Senden mit Wiederholung |
 | `si_udp.py` | Python-Sender des Protokolls (bisher nur `N3m`, `N3a`) |
 
-- **Wiederholung:** UDP verliert bei großen Frames (das Mesh hat 10 bis 25 MB) gelegentlich Pakete. `send_neurons.py` sendet deshalb alle 10 s erneut (`--repeat`, Strg+C beendet). Godot verwirft schon vollständige Frames, und Brillen im Direktmodus, die später starten, bekommen die Daten so auch.
+- **Große Frames über UDP:** Mesh und Film haben je 10 bis 25 MB. Godot liest den UDP-Socket nur einmal pro Bild, der Empfangspuffer des Betriebssystems fasst aber nur wenige Pakete à 65 KB (Linux-Standard 208 KB). Kommt mehr an, gehen Pakete verloren. `send_neurons.py` sendet deshalb gebremst (`--pace`, Standard 10 ms je Paket, etwa 6,5 MB/s, reicht für einen Server mit 60 Bildern pro Sekunde) und alle 10 s erneut (`--repeat`, Strg+C beendet). Godot füllt bei gleicher Frame-Nummer nur die Lücken auf. Brillen im Direktmodus, die später starten, bekommen die Daten so auch. Gemessen in Software-Rendering mit 8 Bildern pro Sekunde: mit `--pace 0.05` nach etwa 60 s alles da.
 - **Testsignal:** zufällige, Calcium-artige Ausschläge (schneller Anstieg, Abklingen etwa 1 s, gelegentlich Gruppen). Nur zum Prüfen der Darstellung. Die Ausgabe warnt jedes Mal.
 - **Erzeugte Dateien** (`*.npz`, `*.npy`, `*.csv`) sind nicht im Repo.
 
@@ -157,7 +168,7 @@ Lizenz der MICrONS-Daten: CC-BY 4.0, bei Veröffentlichungen den MICrONS-Datensa
 
 ## Offen
 
-1. **Reiz zeigen:** den Film, den die Maus gesehen hat, auf einer Leinwand im Raum synchron abspielen (Daten und Zeitstempel sind in derselben NWB-Datei).
-2. **Auf der Brille messen:** Bildrate mit 1 Million Dreiecken, ggf. Detailstufen nach Abstand.
-3. **Verbindungen:** Synapsen zwischen den gewählten Neuronen als Punkte (`P3p`) oder Linien.
+1. **Auf der Brille messen:** Bildrate mit 1 Million Dreiecken, ggf. Detailstufen nach Abstand.
+2. **Verbindungen:** Synapsen zwischen den gewählten Neuronen als Punkte (`P3p`) oder Linien.
+3. **UDP-Empfang in einem eigenen Thread:** Damit große Frames (auch aus MATLAB) nicht von der Bildrate abhängen.
 4. **MATLAB:** `N3a` in `udpSend` aufnehmen.

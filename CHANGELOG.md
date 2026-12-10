@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Film der Maus auf einer Leinwand (2026-12-10, noch keine APK)
+- **Neuer Magic `N2v<k>`:** Ogg-Theora-Film, einmal gesendet, die Spatial Box ist die Leinwand. Läuft synchron zur Zeitreihe `N3a<k>` (gleiche Abspielzeit, Pause, Springen, Schleife), gemessen 0,1 s Abweichung. `neuron_view.gd` (`build_video`, `sync_video`).
+- **`fetch_calcium.py video`:** schneidet den Film aus der NWB-Datei passend zum Zeitfenster der Kurven aus (gleiche Uhr), 30 Hz, Theora, 10 min etwa 16 MB. `send_neurons.py --video`, `--screen-box`.
+- **Sender gebremst:** `--pace` (Standard 10 ms je Paket), weil Godot den UDP-Socket nur einmal pro Bild liest und der Empfangspuffer des Betriebssystems nur wenige große Pakete fasst. Wiederholungen füllen Lücken auf.
+
 ### Neuronen aus MICrONS, Prototyp (2026-12-10, noch keine APK)
 - **Neuer Datentyp `N`:** `N3m<k>` Neuronen-Meshes (einmal gesendet, Late Join über den Server), `N3a<k>` Aktivität je Neuron als Zeitreihe (`T > 1`, jede Brille spielt selbst ab) oder live (`T = 1`). Modul `neuron_view.gd` und `neuron.gdshader`, Empfang in `udp_receiver.gd`, Verteilung in `scene_view.gd`.
 - **Abspielen für alle:** `view_settings.playback` (Anker in Unix-Zeit, Position, Geschwindigkeit). Server: `P` Abspielen/Pause, `[` / `]` 10 s zurück/vor. Neue Zeitreihe startet für alle von vorn.
