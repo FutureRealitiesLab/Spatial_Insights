@@ -1,0 +1,5 @@
+# Heruntergeladene und erzeugte Daten (gross, jederzeit neu erzeugbar)
+*.npz
+*.npy
+*.csv
+__pycache__/

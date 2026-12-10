@@ -12,6 +12,7 @@ extends Node
 ##   S/V: quantisierte uint8-Werte (Bereich info.vspan), V dequantisieren per vspan
 ##   P:   float32-Bytes [N nCoords], Positionen absolut in den Einheiten der Box
 ##   C:   bitgepackte Zustaende (info.bits Bit pro Zelle), der Shader entpackt
+##   N:   Neuronen, N3m Meshes, N3a Aktivitaet (Format in neuron_view.gd)
 ## info.box = [xmin xmax ymin ymax zmin zmax] gibt den Simulationsraum an.
 
 signal frame_received(magic: String, info: Dictionary, payload: PackedByteArray)
@@ -192,6 +193,7 @@ func _complete(magic: String) -> void:
 			"nostates": hdr.nostates,
 			"box": hdr.box,
 			"bits": bits_per_state(hdr.nostates) if magic[0] == "C" else 0,
+			"fps": hdr.get("fps", 0.0),
 			"packets": active.chunks.size(),
 		}
 		# Pro Magic bleibt nur das neueste Frame in der Warteschlange.
@@ -215,6 +217,8 @@ func _header_size(magic: String) -> int:
 			return 52   # 44 + 8 (2x uint32)
 		"C":
 			return 57   # 44 + 13 (3x uint32 + 1x uint8)
+		"N":
+			return 56   # 44 + 12 (3x uint32 bzw. 2x uint32 + float32)
 	return 0
 
 
@@ -226,6 +230,8 @@ func _read_header(pkt: PackedByteArray, magic: String) -> Dictionary:
 			return header_particle(pkt)
 		"C":
 			return header_cellular(pkt)
+		"N":
+			return header_neuron(pkt, magic)
 	return {}
 
 
@@ -274,6 +280,25 @@ func header_cellular(pkt: PackedByteArray) -> Dictionary:
 	return {"dims": dims, "vspan": [], "nostates": nostates,
 			"box": _read_box(pkt),
 			"required_bytes": ceili(cells * bits_per_state(nostates) / 8.0)}
+
+
+## Neuronen: N3m dims [Punkte Dreiecke Neuronen], N3a dims [Schritte Neuronen] und fps
+## (float32 bei Byte 52). Payload-Format: neuron_view.gd.
+func header_neuron(pkt: PackedByteArray, magic: String) -> Dictionary:
+	if magic.substr(1, 2) == "3m":
+		var dims := _read_dims(pkt, 3)
+		if dims.min() < 1:
+			return {}
+		return {"dims": dims, "vspan": [], "nostates": 0, "box": _read_box(pkt),
+				"required_bytes": dims[0] * 20 + dims[1] * 12}
+	if magic.substr(1, 2) == "3a":
+		var dims := _read_dims(pkt, 2)
+		var fps := pkt.decode_float(52)
+		if dims.min() < 1 or not is_finite(fps) or fps < 0.0:
+			return {}
+		return {"dims": dims, "vspan": [], "nostates": 0, "box": _read_box(pkt), "fps": fps,
+				"required_bytes": dims[0] * dims[1]}
+	return {}
 
 
 func _read_dims(pkt: PackedByteArray, n: int) -> Array:

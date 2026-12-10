@@ -1,0 +1,10 @@
+numpy
+cloud-volume
+fasteners
+trimesh
+scipy
+fast-simplification
+# fuer Calcium-Daten und Koregistrierung (noch nicht genutzt):
+caveclient
+pynwb
+remfile

@@ -16,6 +16,7 @@ extends Node3D
 ## V 2q/3q<c> Pfeile mit exakter Laenge (c: 0 Farbe nach Betrag aus dem Verlauf, 1..9 feste Farbe)
 ## P 2p/3p<c> Partikel (c: 0 Farbe nach Geschwindigkeit aus dem Verlauf, 1..9 feste Farbe)
 ## P 2q/3q<c> Partikelvektoren (auch Strassen), wie V q
+## N 3m<k>    Neuronen-Meshes, N 3a<k> Aktivitaet je Neuron dazu (Modul neuron_view.gd)
 ##
 ## Koordinaten wie in MATLAB (x, y, z); die Node `Plot` dreht sie so, dass z in
 ## Godot nach oben zeigt. Texturen sind [ny nx nz] (Breite ny, Hoehe nx) und werden roh aus dem
@@ -23,6 +24,7 @@ extends Node3D
 
 const Receiver := preload("res://udp_receiver.gd")
 const BoxOutline := preload("res://box_outline.gd")
+const NeuronView := preload("res://neuron_view.gd")
 
 @export var receiver_path: NodePath
 ## Betrachtervolumen in Metern: x, y (Bodenflaeche) und z (Hoehe). Die lange Seite
@@ -65,6 +67,8 @@ var preset_name: String = "rainbow"
 ## Feste Farben fuer Partikel und Pfeile (4. Magic-Zeichen 1..9).
 var palette: PackedColorArray = Colormaps.default_palette()
 var _gradient: Gradient   # derselbe Verlauf wie in `lut`, fuer Farbe nach Betrag (Zeichen 0)
+## Abspielzustand der Zeitreihen (N3a), vom Server: {anchor_ms, pos, speed, playing}.
+var playback: Dictionary = {}
 
 
 func _ready() -> void:
@@ -230,6 +234,8 @@ func show_frame(magic: String, info: Dictionary, payload: PackedByteArray) -> vo
 			ok = _particles(layer, rebuild, magic, info, payload)
 		"C":
 			ok = _cellular(layer, rebuild, magic, info, payload)
+		"N":
+			ok = _neurons(layer, rebuild, magic, info, payload)
 	if not ok:
 		push_warning("Keine Darstellung fuer Magic %s." % magic)
 		layer.root.queue_free()
@@ -252,6 +258,47 @@ func _clear() -> void:
 	for layer: Dictionary in layers.values():
 		layer.root.queue_free()
 	layers.clear()
+
+
+# ---- Neuronen (Modul neuron_view.gd) --------------------------------------------
+
+func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary, payload: PackedByteArray) -> bool:
+	var k := magic[3]
+	match magic.substr(1, 2):
+		"3m":
+			# Ein Mesh kommt meist nur einmal; bei erneutem Empfang (Replay) ersetzen.
+			if layer.has("neuron_inst"):
+				(layer.neuron_inst as Node).queue_free()
+				layer.mats.erase(layer.neuron_mat)
+			if not NeuronView.build_mesh(layer, info, payload):
+				return false
+			_apply_colors(layer.neuron_mat)
+			NeuronView.link(layer, layers.get("N3a" + k, {}))
+		"3a":
+			if not NeuronView.set_activity(layer, info, payload):
+				return false
+			if rebuild:
+				layer.act_start_ms = Time.get_unix_time_from_system() * 1000.0
+				(layer.frame as Node3D).visible = false   # Rahmen zeigt schon das Mesh
+				layer.erase("frame")
+			NeuronView.link(layers.get("N3m" + k, {}), layer)
+		_:
+			return false
+	return true
+
+
+func set_playback(value: Dictionary) -> void:
+	playback = value
+
+
+func _process(_delta: float) -> void:
+	for layer: Dictionary in layers.values():
+		if not layer.has("neuron_mat"):
+			continue
+		var act_layer: Dictionary = layers.get("N3a" + (layer.magic as String)[3], {})
+		if act_layer.has("act"):
+			(layer.neuron_mat as ShaderMaterial).set_shader_parameter("act_frame",
+					NeuronView.frame_at(playback, act_layer.act, act_layer.act_start_ms))
 
 
 # ---- Skalarfelder und Automaten -----------------------------------------------

@@ -67,6 +67,7 @@ Spatial_Insights/
 │   ├── INSTALL.md               Rechner einrichten, Export, Firewall
 │   ├── MATLAB.md                Senden, Magics, Demos, udpDemo
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
+│   ├── NEURONS.md               Neuronen aus MICrONS, Magics N3m/N3a (Prototyp)
 │   ├── ARCHITECTURE.md          Entscheidungen, Bandbreite, Messungen
 │   ├── plan.md                  offene Aufgaben
 │   ├── plan_phase1.md           Phase 1: Interface, Sketching, Serversuche (Entscheidungen, Stand)
@@ -79,6 +80,7 @@ Spatial_Insights/
 │   ├── simulation_relay.gd         Autoload: Quelle der Frames, Rollen
 │   ├── udp_receiver.gd             UDP-Empfang, Chunk-Zusammenbau
 │   ├── scene_view.gd               Darstellung je Magic
+│   ├── neuron_view.gd, neuron.gdshader   Modul Neuronen (N3m, N3a)
 │   ├── *.gdshader, colormap.gdshaderinc   Feld-Shader und Farbtabelle
 │   ├── colormaps.gd, color_panel.gd       Farbvorlagen und Farbmenü
 │   ├── box_outline.gd, debug_overlay.gd   Rahmen, Overlay (F3)
@@ -87,6 +89,7 @@ Spatial_Insights/
 │   ├── modul_data_channel/         Datenkanal Server zu Clients
 │   └── addons/situs_core/          Situs Core (git subtree, nicht ändern)
 └── tools/
+    ├── microns/                 Python: MICrONS-Neuronen holen und senden
     ├── setup_android.ps1        richtet einen Rechner für den APK-Export ein
     └── debug.keystore           gemeinsamer Debug-Schlüssel (alle Rechner signieren gleich)
 
@@ -127,6 +130,7 @@ Ein vierstelliger Magic wählt Datenformat und Darstellung: Datentyp (`S` Skalar
 | `S3v<a>`, `C3v<a>` | Volumen mit Deckkraft `a` | `[ny nx nz]` |
 | `V2p/V3p`, `V2q/V3q` | Gitterpunkte bzw. Pfeile | `[ny nx nz 2/3]` |
 | `P2p/P3p`, `P2q/P3q` | Partikel bzw. Partikelvektoren | `[N nd]` oder `[N 2*nd]` |
+| `N3m<k>`, `N3a<k>` | Neuronen-Meshes und ihre Aktivität (Zeitreihe oder live), Prototyp | Python-Sender, [docs/NEURONS.md](docs/NEURONS.md) |
 
 Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P) über `MultiMesh`-Instanzen. Alle Details, Achsen, Wertebereich, Spatial Box: [docs/MATLAB.md](docs/MATLAB.md). Pipeline je Magic: [docs/VIEWER.md](docs/VIEWER.md#visualisierungspipeline-je-magic).
 
@@ -160,6 +164,7 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 | [docs/INSTALL.md](docs/INSTALL.md) | Rechner einrichten, Firewall, APK-Export, PC-Start |
 | [docs/MATLAB.md](docs/MATLAB.md) | Senden, Magics, Paketformat, 16 Demos, `udpDemo`, `mycel3d` |
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |
+| [docs/NEURONS.md](docs/NEURONS.md) | Neuronen aus MICrONS, Calcium-Aktivität abspielen (Prototyp) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Warum so gebaut, Bandbreite, Messungen |
 | [docs/plan.md](docs/plan.md) | offene Aufgaben |
 | [docs/plan_phase1.md](docs/plan_phase1.md) | Phase 1: Interface, Sketching, Serversuche |

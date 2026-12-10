@@ -57,6 +57,8 @@ Gemeinsamer Ablauf in `scene_view.show_frame`:
 | `V2q`/`V3q<c>` (Pfeile) | keine Textur | Pfeil-`MultiMesh` (Schaft und Kegel) | wie oben, Länge = Betrag |
 | `P2p`/`P3p<c>` (Partikel) | keine Textur | Kugel-`MultiMesh`, Farbe je Instanz | `float32`-Positionen lesen, Instanz-Transform und Farbe setzen |
 | `P2q`/`P3q<c>` (Partikelvektoren) | keine Textur | Pfeil-`MultiMesh` | Position plus Verschiebung |
+| `N3m<k>` (Neuronen) | Mesh mit Normalen, Neuronen-Index als `CUSTOM0` | `neuron.gdshader`, Licht aus Blickrichtung | Punkte und Normalen einmal in Arrays umsetzen (`neuron_view.gd`) |
+| `N3a<k>` (Aktivität) | R8-Textur Neuronen x Zeitschritte | färbt `N3m<k>`, Zeit aus `view_settings.playback` | keine, Payload geht direkt in die Textur |
 
 Weitere Punkte:
 
@@ -120,6 +122,7 @@ flowchart TD
 | `C` | Clear: den aktuellen letzten Frame bei allen löschen (Server und Direkt-Instanz) |
 | `R` | nächste Farbvorlage für alle |
 | `M` | Farbmenü (Server) |
+| `P`, `[`, `]` | Zeitreihen (`N3a`) für alle abspielen/anhalten, 10 s zurück/vor ([NEURONS.md](NEURONS.md#abspielen)) |
 | `T` | Raum-Menü (Server): Boden, Rahmen und Daten verschieben (X, Y, Z in m) und um Y drehen, je mit - / + und Zahlenfeld, Reset. Gilt für alle Brillen |
 | `F3` | Overlay mit Pakete/s, Frames/s, Frame-Größe, Verworfen, Session, Magic, Ebenen, Rolle, Relay |
 | `Tab` | Netzwerk-Diagnose (Situs Core) |
@@ -190,6 +193,7 @@ Windows-Export (Preset `PC`) mit Startmenü, OpenXR per Feature-Override aus. Dr
 | `godot/simulation_relay.gd` | Autoload: Quelle der Frames, Rollen, Freeze, View-Settings |
 | `godot/udp_receiver.gd` | UDP-Empfang, Session, Chunk-Zusammenbau, Warteschlange |
 | `godot/scene_view.gd` | Darstellung je Magic (Ebenen), Farben |
+| `godot/neuron_view.gd`, `godot/neuron.gdshader` | Modul Neuronen: Mesh, Aktivitätstextur, Abspielzeit ([NEURONS.md](NEURONS.md)) |
 | `godot/field_image.gdshader`, `field_height.gdshader`, `field_slice.gdshader`, `volume_raymarch.gdshader` | Feld-Shader |
 | `godot/colormap.gdshaderinc`, `colormaps.gd`, `color_panel.gd` | Farbtabelle, Vorlagen, Farbmenü |
 | `godot/room_panel.gd` | Raum-Menü (Verschiebung und Drehung des Raums) |

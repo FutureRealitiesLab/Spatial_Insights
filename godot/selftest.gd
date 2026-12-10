@@ -58,6 +58,14 @@ func _ext_header(magic: String, dims: Array, vspan: Array, nostates: int) -> Pac
 			for i in 3:
 				h.encode_u32(4 * i, dims[i])
 			h[12] = nostates
+		"N":
+			h.resize(12)
+			h.encode_u32(0, dims[0])
+			h.encode_u32(4, dims[1])
+			if magic[2] == "m":
+				h.encode_u32(8, dims[2])
+			else:
+				h.encode_float(8, vspan[0])   # fps
 	return h
 
 
@@ -206,7 +214,61 @@ func _test_scene() -> void:
 	_test_volume_and_detail(view)
 
 	_test_absolute_particles(view)
+	_test_neurons(r, view)
 	scene.free()
+
+
+## Neuronen: zwei Tetraeder (Neuron 0 und 1), Aktivitaet 3 Schritte; Mesh und Aktivitaet
+## in beliebiger Reihenfolge, Zeitreihe laeuft im Takt von `playback`.
+func _test_neurons(r: Node, view: Node) -> void:
+	var pts := PackedFloat32Array()
+	var nrm := PackedByteArray()
+	var ids := PackedFloat32Array()
+	var tris := PackedInt32Array()
+	for n in 2:
+		for v: Vector3 in [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)]:
+			var p := v * 0.5 + Vector3(2.0 + n, 1.0, 1.0)
+			pts.append_array([p.x, p.y, p.z])
+			nrm.append_array([0, 0, 127, 0])
+			ids.append(n)
+		for t: Array in [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]:
+			tris.append_array([t[0] + 4 * n, t[1] + 4 * n, t[2] + 4 * n])
+	var mesh := pts.to_byte_array() + nrm + ids.to_byte_array() + tris.to_byte_array()
+	var act := PackedByteArray([0, 255, 128, 128, 255, 0])   # 3 Schritte x 2 Neuronen
+	for p in _packets("N3a0", 31, 1, [3, 2], [2.0], 0, act, 4):
+		r.handle_packet(p)
+	for p in _packets("N3m0", 31, 1, [8, 8, 2], [], 0, mesh, 100):
+		r.handle_packet(p)
+	for i in 2:
+		var f: Dictionary = r.pop_frame()
+		_check(not f.is_empty(), "neuron frame %d" % i)
+		if not f.is_empty():
+			view.show_frame(f.magic, f.info, f.payload)
+	_check(view.layers.has("N3m0") and view.layers.has("N3a0"), "neuron layers")
+	if not view.layers.has("N3m0"):
+		return
+	var mat: ShaderMaterial = view.layers["N3m0"].neuron_mat
+	_check(mat.get_shader_parameter("act_steps") == 3 and mat.get_shader_parameter("act_neurons") == 2, "neuron link")
+	_check((view.layers["N3m0"].neuron_inst.mesh as ArrayMesh).get_aabb().size.is_equal_approx(Vector3(1.5, 0.5, 0.5)), "neuron aabb")
+	var info: Dictionary = view.layers["N3a0"].act
+	_check(is_equal_approx(info.fps, 2.0), "neuron fps")
+	# Angehalten bei 1,25 s -> Schritt 2,5; abspielend 1 s spaeter -> 4,5 mod 3 = 1,5.
+	var nv := load("res://neuron_view.gd")
+	var now := Time.get_unix_time_from_system() * 1000.0
+	_check(is_equal_approx(nv.frame_at({"anchor_ms": now, "pos": 1.25, "playing": false}, info, 0.0), 2.5), "frame paused")
+	_check(absf(nv.frame_at({"anchor_ms": now - 1000.0, "pos": 1.25, "playing": true, "speed": 1.0}, info, 0.0) - 1.5) < 0.05, "frame playing")
+	# Live-Wert (T = 1) aendert nur die Textur.
+	view.show_frame("N3a0", {"session_id": 31, "box": [0.0, 8.0, 0.0, 4.0, 0.0, 3.0], "dims": [1, 2],
+			"vspan": [], "nostates": 0, "fps": 0.0}, PackedByteArray([10, 20]))
+	_check(mat.get_shader_parameter("act_steps") == 1, "neuron live")
+	# Lange Zeitreihe in Bloecken: 20000 Schritte x 2 Neuronen.
+	var long := PackedByteArray()
+	long.resize(40000)
+	long[2 * 16384 + 1] = 99
+	view.show_frame("N3a0", {"session_id": 31, "box": [0.0, 8.0, 0.0, 4.0, 0.0, 3.0], "dims": [20000, 2],
+			"vspan": [], "nostates": 0, "fps": 6.0}, long)
+	var img: Image = (view.layers["N3a0"].act.tex as ImageTexture).get_image()
+	_check(img.get_width() == 4 and img.get_height() == 16384 and img.get_pixel(3, 0).r8 == 99, "neuron blocks")
 
 ## Partikelpositionen sind absolut in den Einheiten der Box (PROTOCOL.md): nichts umrechnen.
 func _test_absolute_particles(view: Node) -> void:

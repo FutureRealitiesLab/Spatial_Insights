@@ -1,0 +1,123 @@
+"""Neuronen (aus fetch_meshes.py) und ihre Aktivitaet an Spatial Insights senden.
+
+Das Mesh geht als N3m0, die Aktivitaet als N3a0. Die Brillen spielen die Zeitreihe
+selbst ab (Server: P Abspielen/Pause, [ und ] 10 s zurueck/vor).
+
+Aktivitaet:
+  --activity traces.npy   Matrix [T x N] in der Reihenfolge der Neuronen in der .npz
+                          (z. B. Calcium dF/F). Wird je Neuron auf 0..1 normiert
+                          (1. bis 99,5. Perzentil).
+  --test-signal           synthetisches Testsignal (zufaellige Calcium-artige Ausschlaege),
+                          nur zum Pruefen der Darstellung, keine Messdaten.
+
+Lage im Raum: Die Hirnoberflaeche ist oben (MICrONS-y zeigt in die Tiefe). Die Neuronen
+fuellen die Box, ohne Verzerrung. --scale setzt stattdessen Meter pro Mikrometer.
+
+Beispiel:
+  python send_neurons.py neurons.npz --test-signal --address 127.0.0.1
+
+UDP verliert bei grossen Frames (das Mesh hat einige MB) gelegentlich Pakete. Darum sendet
+das Skript alle --repeat Sekunden erneut; Godot verwirft schon vollstaendige Frames.
+"""
+
+import argparse
+import sys
+import time
+
+import numpy as np
+
+from si_udp import Sender
+
+
+def to_room(verts_um: np.ndarray, box: list[float], scale: float, margin: float = 0.05):
+    """MICrONS (x, y nach unten, z) -> Raum (x, y, z nach oben), in die Box eingepasst."""
+    p = np.stack([verts_um[:, 0], verts_um[:, 2], -verts_um[:, 1]], axis=1).astype(np.float64)
+    lo, hi = p.min(0), p.max(0)
+    size = np.array([box[1] - box[0], box[3] - box[2], box[5] - box[4]])
+    if scale <= 0:
+        scale = (1.0 - 2 * margin) * float(np.min(size / np.maximum(hi - lo, 1e-9)))
+    center_box = np.array([(box[0] + box[1]) / 2, (box[2] + box[3]) / 2, (box[4] + box[5]) / 2])
+    center = (lo + hi) / 2
+    return ((p - center) * scale + center_box).astype(np.float32), scale
+
+
+def normalize(traces: np.ndarray) -> np.ndarray:
+    lo = np.percentile(traces, 1.0, axis=0)
+    hi = np.percentile(traces, 99.5, axis=0)
+    return np.clip((traces - lo) / np.maximum(hi - lo, 1e-9), 0.0, 1.0)
+
+
+def test_signal(n: int, seconds: float, fps: float, seed: int = 1) -> np.ndarray:
+    """Zufaellige Ausschlaege mit schnellem Anstieg und Abklingen (~1 s), kein Messsignal."""
+    rng = np.random.default_rng(seed)
+    t = int(seconds * fps)
+    spikes = rng.random((t, n)) < (0.08 / fps)   # ca. 0,08 Ereignisse pro Sekunde und Neuron
+    # gemeinsame Ereignisse, damit Gruppen zusammen aufleuchten
+    for start in rng.integers(0, t, size=int(seconds / 8)):
+        spikes[start, rng.random(n) < 0.3] = True
+    kernel_t = np.arange(int(4 * fps)) / fps
+    kernel = (1 - np.exp(-kernel_t / 0.1)) * np.exp(-kernel_t / 0.9)
+    out = np.zeros((t, n), np.float32)
+    for i in range(n):
+        out[:, i] = np.convolve(spikes[:, i].astype(np.float32), kernel)[:t]
+    return np.clip(out / max(kernel.max(), 1e-9) * 0.8, 0.0, 1.0)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("npz", help="Ausgabe von fetch_meshes.py")
+    ap.add_argument("--address", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=4242)
+    ap.add_argument("--box", type=float, nargs=6, default=[0, 8, 0, 4, 0, 3],
+                    metavar=("XMIN", "XMAX", "YMIN", "YMAX", "ZMIN", "ZMAX"))
+    ap.add_argument("--scale", type=float, default=0.0, help="Meter pro Mikrometer (0 = einpassen)")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--activity", help=".npy [T x N]")
+    src.add_argument("--test-signal", action="store_true")
+    ap.add_argument("--fps", type=float, default=6.3, help="Zeitschritte pro Sekunde der Aktivitaet")
+    ap.add_argument("--seconds", type=float, default=120.0, help="Laenge des Testsignals")
+    ap.add_argument("--repeat", type=float, default=10.0,
+                    help="alle so viele Sekunden erneut senden (gegen verlorene Pakete und fuer "
+                         "spaeter gestartete Empfaenger), 0 = einmal. Beenden mit Strg+C")
+    args = ap.parse_args()
+
+    d = np.load(args.npz)
+    counts = d["vert_count"]
+    n = len(counts)
+    neuron = np.repeat(np.arange(n, dtype=np.float32), counts)
+    offsets = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    faces = d["faces"].astype(np.int64)
+    faces += np.repeat(offsets, d["face_count"])[:, None]
+    points, scale = to_room(d["verts_um"], args.box, args.scale)
+
+    if args.activity:
+        traces = np.load(args.activity).astype(np.float32)
+        if traces.ndim != 2 or traces.shape[1] != n:
+            sys.exit(f"Aktivitaet hat Form {traces.shape}, erwartet [T x {n}]")
+        values = normalize(traces)
+    else:
+        print("Achtung: synthetisches Testsignal, keine Messdaten.", file=sys.stderr)
+        values = test_signal(n, args.seconds, args.fps)
+
+    snd = Sender(args.address, args.port, args.box)
+    print(f"{n} Neuronen, {len(points)} Punkte, {len(faces)} Dreiecke, Massstab {scale * 1000:.2f} mm/um, "
+          f"Aktivitaet {values.shape[0]} Schritte bei {args.fps} Hz", file=sys.stderr)
+    try:
+        loop(snd, args, points, d["normals"], neuron, faces, n, values)
+    except KeyboardInterrupt:
+        pass
+
+
+def loop(snd, args, points, normals, neuron, faces, n, values) -> None:
+    while True:
+        t = time.time()
+        snd.send_mesh(0, points, normals, neuron, faces, n, frame_id=1)
+        snd.send_activity(0, values, args.fps, frame_id=1)
+        print(f"gesendet an {args.address}:{args.port} ({time.time() - t:.1f} s)", file=sys.stderr)
+        if args.repeat <= 0:
+            break
+        time.sleep(args.repeat)
+
+
+if __name__ == "__main__":
+    main()

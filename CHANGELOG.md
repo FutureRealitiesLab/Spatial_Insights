@@ -4,6 +4,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Neuronen aus MICrONS, Prototyp (2026-12-10, noch keine APK)
+- **Neuer Datentyp `N`:** `N3m<k>` Neuronen-Meshes (einmal gesendet, Late Join über den Server), `N3a<k>` Aktivität je Neuron als Zeitreihe (`T > 1`, jede Brille spielt selbst ab) oder live (`T = 1`). Modul `neuron_view.gd` und `neuron.gdshader`, Empfang in `udp_receiver.gd`, Verteilung in `scene_view.gd`.
+- **Abspielen für alle:** `view_settings.playback` (Anker in Unix-Zeit, Position, Geschwindigkeit). Server: `P` Abspielen/Pause, `[` / `]` 10 s zurück/vor. Neue Zeitreihe startet für alle von vorn.
+- **Python-Werkzeuge `tools/microns`:** `fetch_meshes.py` (Neuronen um einen Zellkern oder per Zellkern-ID, Meshes der Segmentierung v1300 ohne Anmeldung, Hero-Neuronen fein), `send_neurons.py` (Lage im Raum, Normierung, synthetisches Testsignal, Wiederholung gegen Paketverlust), `si_udp.py` (Python-Sender des Protokolls).
+- **Selbsttest** um Neuronen erweitert (Mesh, Verknüpfung, Abspielzeit, Live-Wert, lange Zeitreihen). Mit Godot 4.7.1 `selftest: OK`, Bild in Software-Rendering geprüft. Auf der Brille ungetestet.
+- Offen: echte Calcium-Daten (DANDI gestört, CAVE-Token für `minnie.microns-daf.com` abgelehnt). Doku: [docs/NEURONS.md](docs/NEURONS.md).
+
 ### Passthrough sperrt Super Jump (2026-12-09, APK 1.261209.8)
 - Bei aktivem Passthrough ist der Super Jump gesperrt (HUD "SUPER JUMP blocked", keine Warnung). Ungetestet auf der Brille.
 
