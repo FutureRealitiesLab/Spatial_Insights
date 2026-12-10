@@ -1,10 +1,14 @@
 # Neuronen: MICrONS-Daten im Raum (Prototyp)
 
-Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MICrONS-Datensatz (1 mm³ Maus-Sehrinde, Elektronenmikroskopie und Calcium-Messungen) in Spatial Insights kommen und wie ihre Aktivität abgespielt wird. Stand 2026-12-10: Meshes und Darstellung funktionieren, die echten Calcium-Daten sind noch nicht angebunden (siehe [Offen](#offen)).
+Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MICrONS-Datensatz (1 mm³ Maus-Sehrinde, Elektronenmikroskopie und Calcium-Messungen) in Spatial Insights kommen und wie ihre Aktivität abgespielt wird. Stand 2026-12-10: Meshes, Darstellung und gemessene Calcium-Aktivität funktionieren am PC, auf der Brille ist es noch nicht getestet.
 
-![Neuronen mit Testsignal, Blick aus der Mitte](img/neurons_testsignal.png)
+![40 koregistrierte Neuronen mit gemessener Aktivität, Blick aus der Nähe](img/neurons_calcium_near.png)
 
-*40 Neuronen um die Mitte des Volumens, 2 davon fein (Hero). Die Farbe zeigt ein **synthetisches Testsignal**, keine Messdaten. Aufgenommen mit Godot 4.7.1 in Software-Rendering.*
+*40 Neuronen aus Sitzung 9, Scan 3, deren Calcium-Signal gemessen und deren Form im EM rekonstruiert wurde. Farbe: gemessene Aktivität (dF/F, Farbvorlage `hot`), Zeitpunkt 2:45 im Fenster ab Minute 10. Godot 4.7.1, Software-Rendering.*
+
+| 0:30 | 1:15 |
+|---|---|
+| ![viele Neuronen aktiv](img/neurons_calcium_t30.png) | ![wenige Neuronen aktiv](img/neurons_calcium_t75.png) |
 
 ## Inhalt
 
@@ -15,6 +19,7 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 - [Werkzeuge in tools/microns](#werkzeuge-in-toolsmicrons)
 - [Detail und Leistung](#detail-und-leistung)
 - [Datenzugang](#datenzugang)
+- [Calcium-Daten im Detail](#calcium-daten-im-detail)
 - [Offen](#offen)
 
 ## Idee
@@ -35,7 +40,10 @@ flowchart LR
     NUC["Zellkern-Tabelle<br/>(oeffentlich)"] --> FM["fetch_meshes.py<br/>Auswahl, Meshes,<br/>vereinfachen"]
     SEG["Segmentierung v1300<br/>Meshes (oeffentlich)"] --> FM
     FM --> NPZ["neurons.npz"]
-    CA["Calcium-Daten<br/>(DANDI, offen)"] -.-> TR["traces.npy<br/>[T x N]"]
+    CO["Koregistrierung<br/>(CAVE, Token)"] --> SEL["fetch_calcium.py select"]
+    SEL --> FM
+    CA["Calcium-Daten<br/>(DANDI, offen)"] --> TR["fetch_calcium.py traces<br/>traces.npy [T x N]"]
+    NPZ --> TR
   end
   NPZ --> SN["send_neurons.py"]
   TR --> SN
@@ -77,10 +85,25 @@ Die Brillen müssen dafür ungefähr dieselbe Uhrzeit haben (Netzwerkzeit, NTP).
 
 ## Werkzeuge in tools/microns
 
+**Gemessene Aktivität** (Standardweg):
+
 ```bash
 cd tools/microns
 python -m venv venv && venv/bin/pip install -r requirements.txt
 
+# 1. 40 koregistrierte Neuronen aus Sitzung 9, Scan 3 (die naechsten zur Mitte zuerst)
+venv/bin/python fetch_calcium.py select --session 9 --scan 3 --count 40
+# 2. ihre Meshes, die ersten 2 fein
+venv/bin/python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
+# 3. ihre Calcium-Kurven, 10 Minuten ab Minute 10 (nur dieser Ausschnitt wird geladen, ca. 20 s)
+venv/bin/python fetch_calcium.py traces --npz neurons.npz --start-min 10 --minutes 10
+# 4. senden (fps steht in traces.json)
+venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --address 192.168.x.y
+```
+
+**Ohne CAVE-Token** (nur Form, Testsignal):
+
+```bash
 # 40 Neuronen um die Mitte des Volumens, die ersten 2 fein (Hero)
 venv/bin/python fetch_meshes.py --count 40 --heroes 2 --out neurons.npz
 
@@ -94,6 +117,7 @@ venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 6.3 --ad
 
 | Datei | Aufgabe |
 |---|---|
+| `fetch_calcium.py` | `select`: koregistrierte Neuronen eines Scans (CAVE `coregistration_manual_v4`, je Zellkern die beste Zuordnung, die nächsten zur Mitte). `traces`: Fluoreszenz aus der NWB-Datei (DANDI, nur der Ausschnitt), dF/F mit dem 10. Perzentil als Grundlinie, über 3 Bilder geglättet, in der Reihenfolge von `neurons.npz` |
 | `fetch_meshes.py` | Auswahl, Meshes holen (gröbste Server-Stufe, die reicht), Bruchstücke verschmelzen, lose Teile entfernen, vereinfachen, Normalen |
 | `send_neurons.py` | Lage im Raum, Normierung der Aktivität (je Neuron 1. bis 99,5. Perzentil), Testsignal, Senden mit Wiederholung |
 | `si_udp.py` | Python-Sender des Protokolls (bisher nur `N3m`, `N3a`) |
@@ -123,10 +147,17 @@ Der Shader braucht keine Lichtquelle: Flächen, die zur Kamera zeigen, sind hell
 
 Lizenz der MICrONS-Daten: CC-BY 4.0, bei Veröffentlichungen den MICrONS-Datensatz nennen.
 
+## Calcium-Daten im Detail
+
+- **Messung:** 14 Scans einer Maus (sub-17797), je 6 Bildebenen (fields) mit etwa 1450 Zellen, 8,6 Bilder pro Sekunde, etwa 97 Minuten. Pro Scan eine NWB-Datei von 60 bis 95 GB (mit Rohbildern); gelesen werden nur die Kurven im Zeitfenster.
+- **Koregistrierung:** `coregistration_manual_v4` hat 19 181 Einträge. Am meisten: Sitzung 9 Scan 3 (1709), Sitzung 8 Scan 5 (1626), Sitzung 7 Scan 4 (1529). In Sitzung 9 Scan 3 sind nur die Ebenen 2, 4 und 6 zugeordnet.
+- **Unit zu Spalte:** `unit_id` zählt über alle Ebenen durch. Spalte = `unit_id` minus Zellen der Ebenen davor minus 1. Geprüft am 2026-12-10: Die NWB-Datei speichert für einen Teil der Zellen die Position der zugeordneten EM-Zelle. Bei 365 von 388 liegt sie weniger als 5 µm von der Position in `coregistration_manual_v4` entfernt (die übrigen vermutlich spätere Korrekturen der Tabelle).
+- **Was man sieht:** Calcium ist langsam (Anstieg und Abklingen über etwa eine Sekunde). Es zeigt, welche Zellen gemeinsam aktiv werden, keine einzelnen Spikes und keine Signalwege über Synapsen.
+- **Reiz:** Die NWB-Datei enthält auch den Film, den die Maus sah (`acquisition/Video: stimulus_...`, 144 x 256 Pixel, etwa 60 Bilder pro Sekunde, mit Zeitstempeln) sowie Pupille und Laufband.
+
 ## Offen
 
-1. **Echte Calcium-Daten:** Koregistrierung aus CAVE holen (welche EM-Zelle zu welcher Calcium-Unit gehört), einen Scan wählen, Kurven aus den DANDI-Dateien lesen, als `traces.npy` in der Reihenfolge der Neuronen speichern. Am 2026-12-10 war DANDI gestört (503) und `minnie.microns-daf.com` lehnte den Token ab.
-2. **Reiz zeigen:** den Film, den die Maus gesehen hat, auf einer Leinwand im Raum synchron abspielen.
-3. **Auf der Brille messen:** Bildrate mit 1 Million Dreiecken, ggf. Detailstufen nach Abstand.
-4. **Verbindungen:** Synapsen zwischen den gewählten Neuronen als Punkte (`P3p`) oder Linien.
-5. **MATLAB:** `N3a` in `udpSend` aufnehmen.
+1. **Reiz zeigen:** den Film, den die Maus gesehen hat, auf einer Leinwand im Raum synchron abspielen (Daten und Zeitstempel sind in derselben NWB-Datei).
+2. **Auf der Brille messen:** Bildrate mit 1 Million Dreiecken, ggf. Detailstufen nach Abstand.
+3. **Verbindungen:** Synapsen zwischen den gewählten Neuronen als Punkte (`P3p`) oder Linien.
+4. **MATLAB:** `N3a` in `udpSend` aufnehmen.

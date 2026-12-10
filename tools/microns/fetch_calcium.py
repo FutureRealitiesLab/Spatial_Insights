@@ -1,0 +1,151 @@
+"""Gemessene Calcium-Aktivitaet koregistrierter MICrONS-Neuronen holen.
+
+Zwei Schritte, dazwischen fetch_meshes.py:
+
+  1. select: Neuronen eines Scans waehlen, die sowohl im EM-Volumen als auch in der
+     Calcium-Messung gefunden wurden (CAVE-Tabelle coregistration_manual_v4).
+     Schreibt nuclei.txt (Zellkern-IDs, die naechsten zuerst) und selection.csv.
+  2. fetch_meshes.py --nuclei-file nuclei.txt --out neurons.npz
+  3. traces: Fluoreszenz dieser Neuronen aus der NWB-Datei des Scans (DANDI 000402)
+     lesen, nur die noetigen Teile, in der Reihenfolge von neurons.npz. Schreibt
+     traces.npy [T x N] (dF/F) und traces.json (fps, Zeitfenster, Quelle).
+
+Beispiel:
+  python fetch_calcium.py select --session 9 --scan 3 --count 40
+  python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
+  python fetch_calcium.py traces --npz neurons.npz --start-min 10 --minutes 10
+  python send_neurons.py neurons.npz --activity traces.npy --fps 8.62
+
+CAVE braucht einen Token (caveclient liest ihn aus ~/.cloudvolume/secrets oder
+--token; in Cloud-Umgebungen mit Proxy genuegt ein Platzhalter).
+Zuordnung Unit -> Spalte: Die Unit-Nummern zaehlen ueber alle Bildebenen (fields) des
+Scans durch; Spalte = unit_id - (Zellen der Ebenen davor) - 1.
+"""
+
+import argparse
+import json
+import subprocess
+import sys
+
+import numpy as np
+
+DANDISET = "000402"
+DANDI_API = "https://api.dandiarchive.org/api"
+NUCLEUS_VOXEL_NM = np.array([4.0, 4.0, 40.0])
+
+
+def select(args) -> None:
+    from caveclient import CAVEclient
+    client = CAVEclient("minnie65_public", auth_token=args.token) if args.token else CAVEclient("minnie65_public")
+    df = client.materialize.query_table(args.table)
+    df = df[(df.session == args.session) & (df.scan_idx == args.scan)]
+    if df.empty:
+        sys.exit(f"Keine koregistrierten Zellen fuer Sitzung {args.session}, Scan {args.scan}.")
+    # Je Zellkern die beste Zuordnung (hoechster score).
+    df = df.sort_values("score", ascending=False).drop_duplicates("target_id")
+    pos = np.stack(df.pt_position.to_numpy()).astype(float) * NUCLEUS_VOXEL_NM
+    center = np.median(pos, axis=0) if not args.center else \
+        pos[df.target_id.to_numpy() == args.center][0]
+    dist = np.linalg.norm(pos - center, axis=1)
+    df = df.assign(dist_um=dist / 1000.0).sort_values("dist_um").head(args.count)
+    df[["target_id", "session", "scan_idx", "field", "unit_id", "score", "residual", "dist_um"]] \
+        .to_csv(args.selection, index=False)
+    with open(args.nuclei_out, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(str(int(t)) for t in df.target_id) + "\n")
+    print(f"{len(df)} Neuronen aus Sitzung {args.session}, Scan {args.scan} "
+          f"(Felder {sorted(df.field.unique().tolist())}), bis {df.dist_um.max():.0f} um von der Mitte. "
+          f"-> {args.nuclei_out}, {args.selection}", file=sys.stderr)
+
+
+def nwb_url(session: int, scan: int) -> tuple[str, str]:
+    import urllib.parse
+    import urllib.request
+    path = f"sub-17797/sub-17797_ses-{session}-scan-{scan}_behavior+image+ophys.nwb"
+    q = f"{DANDI_API}/dandisets/{DANDISET}/versions/draft/assets/?path={urllib.parse.quote(path)}"
+    assets = json.load(urllib.request.urlopen(q, timeout=120))["results"]
+    if not assets:
+        sys.exit(f"Keine NWB-Datei {path} in DANDI {DANDISET}.")
+    # Die signierte S3-Adresse erlaubt nur GET (kein HEAD), deshalb ueber curl aufloesen.
+    redirect = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{redirect_url}",
+                               f"{DANDI_API}/assets/{assets[0]['asset_id']}/download/"],
+                              capture_output=True, text=True, check=True).stdout
+    return redirect, path
+
+
+def traces(args) -> None:
+    import csv
+    import h5py
+    import remfile
+    sel = {int(r["target_id"]): r for r in csv.DictReader(open(args.selection, encoding="utf-8"))}
+    d = np.load(args.npz)
+    order = [int(n) for n in d["nucleus"]]
+    missing = [n for n in order if n not in sel]
+    if missing:
+        sys.exit(f"Zellkerne ohne Auswahl-Eintrag: {missing[:5]} ...")
+    session, scan = int(sel[order[0]]["session"]), int(sel[order[0]]["scan_idx"])
+    url, path = nwb_url(session, scan)
+    print(f"Lese {path} (nur Ausschnitte) ...", file=sys.stderr)
+    f = h5py.File(remfile.File(url), "r")
+    fluo = f["processing/ophys/Fluorescence"]
+    segm = f["processing/ophys/ImageSegmentation"]
+    fields = sorted(int(k.replace("PlaneSegmentation", "")) for k in segm.keys())
+    offset, acc = {}, 0
+    for fld in fields:
+        offset[fld] = acc
+        acc += len(segm[f"PlaneSegmentation{fld}/id"])
+
+    ts = fluo[f"RoiResponseSeries{fields[0]}/timestamps"]
+    fps = float(1.0 / np.median(np.diff(ts[:500])))
+    first = int(args.start_min * 60 * fps)
+    count = min(int(args.minutes * 60 * fps), ts.shape[0] - first)
+    out = np.zeros((count, len(order)), np.float32)
+    by_field: dict[int, list[tuple[int, int]]] = {}
+    for i, nuc in enumerate(order):
+        fld = int(sel[nuc]["field"])
+        col = int(sel[nuc]["unit_id"]) - offset[fld] - 1
+        by_field.setdefault(fld, []).append((i, col))
+    for fld, pairs in by_field.items():
+        data = fluo[f"RoiResponseSeries{fld}/data"]
+        block = data[first:first + count, :]          # Zeitfenster aller Zellen dieser Ebene
+        for i, col in pairs:
+            out[:, i] = block[:, col]
+        print(f"  Ebene {fld}: {len(pairs)} Neuronen", file=sys.stderr)
+
+    # dF/F mit dem 10. Perzentil als Grundlinie, leicht geglaettet (3 Bilder).
+    f0 = np.percentile(out, 10, axis=0)
+    dff = (out - f0) / np.maximum(np.abs(f0), 1e-6)
+    kernel = np.ones(3, np.float32) / 3
+    dff = np.stack([np.convolve(dff[:, i], kernel, mode="same") for i in range(dff.shape[1])], axis=1)
+    np.save(args.out, dff.astype(np.float32))
+    meta = {"source": f"DANDI {DANDISET} {path}", "session": session, "scan": scan, "fps": fps,
+            "start_s": first / fps, "frames": count, "nuclei": order,
+            "note": "dF/F, Grundlinie 10. Perzentil im Fenster, gleitender Mittelwert ueber 3 Bilder"}
+    json.dump(meta, open(args.out.replace(".npy", "") + ".json", "w", encoding="utf-8"), indent=1)
+    print(f"{args.out}: {count} Bilder ({count / fps / 60:.1f} min ab {first / fps / 60:.1f} min) "
+          f"x {len(order)} Neuronen, {fps:.2f} Hz", file=sys.stderr)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("select", help="Neuronen eines Scans waehlen")
+    s.add_argument("--session", type=int, default=9)
+    s.add_argument("--scan", type=int, default=3)
+    s.add_argument("--count", type=int, default=40)
+    s.add_argument("--center", type=int, default=0, help="Zellkern-ID als Mitte (Standard: Median)")
+    s.add_argument("--table", default="coregistration_manual_v4")
+    s.add_argument("--token", default="", help="CAVE-Token (sonst gespeicherter Token)")
+    s.add_argument("--nuclei-out", default="nuclei.txt")
+    s.add_argument("--selection", default="selection.csv")
+    t = sub.add_parser("traces", help="Calcium-Kurven der gewaehlten Neuronen lesen")
+    t.add_argument("--npz", default="neurons.npz")
+    t.add_argument("--selection", default="selection.csv")
+    t.add_argument("--start-min", type=float, default=10.0)
+    t.add_argument("--minutes", type=float, default=10.0)
+    t.add_argument("--out", default="traces.npy")
+    args = ap.parse_args()
+    select(args) if args.cmd == "select" else traces(args)
+
+
+if __name__ == "__main__":
+    main()

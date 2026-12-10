@@ -9,7 +9,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 - **Abspielen für alle:** `view_settings.playback` (Anker in Unix-Zeit, Position, Geschwindigkeit). Server: `P` Abspielen/Pause, `[` / `]` 10 s zurück/vor. Neue Zeitreihe startet für alle von vorn.
 - **Python-Werkzeuge `tools/microns`:** `fetch_meshes.py` (Neuronen um einen Zellkern oder per Zellkern-ID, Meshes der Segmentierung v1300 ohne Anmeldung, Hero-Neuronen fein), `send_neurons.py` (Lage im Raum, Normierung, synthetisches Testsignal, Wiederholung gegen Paketverlust), `si_udp.py` (Python-Sender des Protokolls).
 - **Selbsttest** um Neuronen erweitert (Mesh, Verknüpfung, Abspielzeit, Live-Wert, lange Zeitreihen). Mit Godot 4.7.1 `selftest: OK`, Bild in Software-Rendering geprüft. Auf der Brille ungetestet.
-- Offen: echte Calcium-Daten (DANDI gestört, CAVE-Token für `minnie.microns-daf.com` abgelehnt). Doku: [docs/NEURONS.md](docs/NEURONS.md).
+- **Gemessene Calcium-Aktivität:** `fetch_calcium.py` wählt koregistrierte Neuronen eines Scans (CAVE) und liest ihre Kurven aus DANDI 000402, nur den nötigen Ausschnitt. Zuordnung Unit zu Spalte gegen die Positionen in der NWB-Datei geprüft (365 von 388 passen). Abgespielt mit 40 Neuronen aus Sitzung 9, Scan 3. Doku: [docs/NEURONS.md](docs/NEURONS.md).
 
 ### Passthrough sperrt Super Jump (2026-12-09, APK 1.261209.8)
 - Bei aktivem Passthrough ist der Super Jump gesperrt (HUD "SUPER JUMP blocked", keine Warnung). Ungetestet auf der Brille.
