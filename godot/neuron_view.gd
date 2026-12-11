@@ -207,12 +207,12 @@ static func seconds_at(playback: Dictionary, local_start_ms: float) -> float:
 	if anchor <= 0.0:
 		anchor = local_start_ms
 	if bool(playback.get("playing", true)):
-		pos += (Time.get_unix_time_from_system() * 1000.0 - anchor) / 1000.0 * float(playback.get("speed", 1.0))
+		pos += (SimulationRelay.server_time_ms() - anchor) / 1000.0 * float(playback.get("speed", 1.0))
 	return pos
 
 
 ## Aktueller Zeitschritt (mit Nachkomma) aus dem Abspielzustand.
-## playback = {anchor_ms (Unix-Zeit in ms), pos (s), speed, playing}; anchor_ms = 0 heisst
+## playback = {anchor_ms (Serverzeit in ms, SimulationRelay.server_time_ms()), pos (s), speed, playing}; anchor_ms = 0 heisst
 ## lokal ab `local_start_ms` abspielen (z. B. ohne Server).
 static func frame_at(playback: Dictionary, act: Dictionary, local_start_ms: float) -> float:
 	if act.steps <= 1 or act.fps <= 0.0:

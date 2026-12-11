@@ -83,14 +83,14 @@ Gemeinsamer Header wie bei allen Magics (44 Byte, siehe [MATLAB.md](MATLAB.md#pa
 
 ## Abspielen
 
-Der Server gibt den Abspielzustand vor (`SimulationRelay.view_settings["playback"]`: Anker als Unix-Zeit in ms, Position in s, Geschwindigkeit, läuft oder steht). Jede Brille rechnet die aktuelle Position selbst aus. Kommt eine neue Zeitreihe (neue Session), startet sie für alle von vorn.
+Der Server gibt den Abspielzustand vor (`SimulationRelay.view_settings["playback"]`: Anker in Serverzeit in ms, Position in s, Geschwindigkeit, läuft oder steht). Jede Brille rechnet die aktuelle Position selbst aus. Kommt eine neue Zeitreihe (neue Session), startet sie für alle von vorn.
 
 | Taste (Server oder Direkt-Instanz) | Wirkung |
 |---|---|
 | `P` | Abspielen / Pause für alle |
 | `[` / `]` | 10 s zurück / vor |
 
-Die Brillen müssen dafür ungefähr dieselbe Uhrzeit haben (Netzwerkzeit, NTP). Bei Calcium-Daten mit wenigen Bildern pro Sekunde fallen einige zehn Millisekunden Abweichung nicht auf.
+**Serverzeit statt Systemuhr:** Die Uhren der Brillen gehen nicht zuverlässig gleich. Deshalb misst jeder Client per Ping regelmäßig (alle 2 s, anfangs 8-mal schnell), wie weit seine Uhr von der des Servers abweicht, und nimmt die Messung mit der kürzesten Laufzeit (wie NTP). `SimulationRelay.server_time_ms()` liefert dann auf allen Geräten dieselbe Zeit. Gemessen am 2026-12-11 mit Server und Client auf einem Rechner: Abweichung wenige Millisekunden, Laufzeit etwa 7 ms. Das Overlay (`F3`) zeigt am Client "Server clock: offset, rtt". Im WLAN ist die Genauigkeit etwa die halbe Laufzeit, also einige Millisekunden, für Calcium-Daten und Film mehr als genug.
 
 ## Werkzeuge in tools/microns
 

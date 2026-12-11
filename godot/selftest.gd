@@ -254,7 +254,7 @@ func _test_neurons(r: Node, view: Node) -> void:
 	_check(is_equal_approx(info.fps, 2.0), "neuron fps")
 	# Angehalten bei 1,25 s -> Schritt 2,5; abspielend 1 s spaeter -> 4,5 mod 3 = 1,5.
 	var nv := load("res://neuron_view.gd")
-	var now := Time.get_unix_time_from_system() * 1000.0
+	var now: float = root.get_node("SimulationRelay").server_time_ms()
 	_check(is_equal_approx(nv.frame_at({"anchor_ms": now, "pos": 1.25, "playing": false}, info, 0.0), 2.5), "frame paused")
 	_check(absf(nv.frame_at({"anchor_ms": now - 1000.0, "pos": 1.25, "playing": true, "speed": 1.0}, info, 0.0) - 1.5) < 0.05, "frame playing")
 	# Live-Wert (T = 1) aendert nur die Textur.

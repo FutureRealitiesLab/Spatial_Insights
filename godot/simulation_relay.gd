@@ -44,7 +44,7 @@ var view_settings: Dictionary = {"show_boxes": true, "preset": "rainbow",
 		"gradient": Colormaps.preset("rainbow"), "range": Vector2(0.0, 1.0),
 		"palette": Colormaps.default_palette(),
 		"room_offset": Vector3.ZERO, "room_yaw": 0.0,
-		# Abspielen der Zeitreihen (N3a): Unix-Zeit des Ankers in ms, Position in s
+		# Abspielen der Zeitreihen (N3a): Anker in Serverzeit (server_time_ms), Position in s
 		"playback": {"anchor_ms": 0.0, "pos": 0.0, "speed": 1.0, "playing": true}}
 
 # Statistik wie udp_receiver.gd (vom Debug-Overlay gelesen)
@@ -75,6 +75,17 @@ var _out_time: float = 0.0
 var _out_prev_sent: int = 0
 var _out_prev_bytes: int = 0
 var _out_prev_raw: int = 0
+
+# Gemeinsame Serveruhr (siehe server_time_ms())
+## Clients: geschaetzter Abstand der eigenen Uhr zur Serveruhr in ms und Laufzeit der
+## besten Messung (-1 = noch keine Messung).
+var clock_offset_ms: float = 0.0
+var clock_rtt_ms: float = -1.0
+var _clock_samples: Array = []   # [rtt_ms, offset_ms], die letzten CLOCK_SAMPLES
+var _clock_timer: float = 0.0
+var _clock_sent: int = 0
+const CLOCK_SAMPLES := 8
+const CLOCK_INTERVAL_S := 2.0
 
 var _rate_time: float = 0.0
 var _rate_frames: int = 0
@@ -251,7 +262,58 @@ func _emit(magic: String, info: Dictionary, payload: PackedByteArray) -> void:
 	frame_received.emit(magic, info, payload)
 
 
+## Gemeinsame Uhr in ms: auf Server und Direkt-Instanz die eigene monotone Uhr, auf Clients
+## dieselbe Uhr plus geschaetzter Abstand zum Server. Unabhaengig von der Systemzeit der
+## Geraete (die auf Brillen nicht zuverlaessig stimmt). Fuer alles, was auf allen Geraeten
+## gleichzeitig passieren soll (z. B. Zeitreihen abspielen).
+func server_time_ms() -> float:
+	var local := Time.get_ticks_usec() / 1000.0
+	return local + clock_offset_ms if role == Role.CLIENT else local
+
+
+## Client: Uhr messen (Ping an den Server, Antwort mit dessen Zeit).
+func _update_clock(delta: float) -> void:
+	if not NetworkManager.client_connected_flag:
+		if not _clock_samples.is_empty():
+			_clock_samples.clear()   # neuer Server, neue Uhr
+			clock_rtt_ms = -1.0
+		return
+	_clock_timer -= delta
+	if _clock_timer > 0.0:
+		return
+	# Die ersten Messungen schnell hintereinander, danach alle CLOCK_INTERVAL_S.
+	_clock_timer = 0.2 if _clock_sent < CLOCK_SAMPLES else CLOCK_INTERVAL_S
+	_clock_sent += 1
+	_rpc_clock_ping.rpc_id(1, Time.get_ticks_usec() / 1000.0)
+
+
+@rpc("any_peer", "unreliable", "call_remote")
+func _rpc_clock_ping(client_ms: float) -> void:
+	if multiplayer.is_server():
+		_rpc_clock_pong.rpc_id(multiplayer.get_remote_sender_id(), client_ms, Time.get_ticks_usec() / 1000.0)
+
+
+@rpc("authority", "unreliable", "call_remote")
+func _rpc_clock_pong(client_ms: float, server_ms: float) -> void:
+	var now := Time.get_ticks_usec() / 1000.0
+	var rtt := now - client_ms
+	if rtt < 0.0:
+		return
+	_clock_samples.append([rtt, server_ms + rtt / 2.0 - now])
+	if _clock_samples.size() > CLOCK_SAMPLES:
+		_clock_samples.pop_front()
+	# Die Messung mit der kuerzesten Laufzeit ist am genauesten (wie bei NTP).
+	var best: Array = _clock_samples[0]
+	for sample: Array in _clock_samples:
+		if sample[0] < best[0]:
+			best = sample
+	clock_rtt_ms = best[0]
+	clock_offset_ms = best[1]
+
+
 func _process(delta: float) -> void:
+	if role == Role.CLIENT:
+		_update_clock(delta)
 	if _receiver != null:
 		listening = _receiver.listening
 		last_sender = _receiver.last_sender
@@ -309,6 +371,8 @@ func extra_lines() -> Array[String]:
 		lines.append("Relay total:   sent %d, replaced %d, %.1f MB (raw %.1f MB)" % [
 			s.sent, s.skipped, s.bytes_sent / 1048576.0, s.bytes_raw / 1048576.0])
 	elif role == Role.CLIENT:
+		lines.append("Server clock:  %s" % ("offset %.0f ms, rtt %.0f ms" % [clock_offset_ms, clock_rtt_ms]
+				if clock_rtt_ms >= 0.0 else "not yet measured"))
 		lines.append("Relay:         %d frames, %.1f MB" % [
 			DataChannel.client_stats.frames, DataChannel.client_stats.bytes / 1048576.0])
 	return lines

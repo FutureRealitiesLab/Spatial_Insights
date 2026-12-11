@@ -121,14 +121,14 @@ func _on_frame_for_playback(magic: String, info: Dictionary, _p: PackedByteArray
 	if int(info.session_id) == _playback_session:
 		return
 	_playback_session = int(info.session_id)
-	SimulationRelay.set_view_setting("playback", {"anchor_ms": Time.get_unix_time_from_system() * 1000.0,
+	SimulationRelay.set_view_setting("playback", {"anchor_ms": SimulationRelay.server_time_ms(),
 			"pos": 0.0, "speed": 1.0, "playing": true})
 
 
 ## Abspielen ein/aus und um `seek_s` springen. Die Position wird auf jetzt neu verankert.
 func _set_playback(playing: bool, seek_s: float) -> void:
 	var p := _playback()
-	var now_ms := Time.get_unix_time_from_system() * 1000.0
+	var now_ms := SimulationRelay.server_time_ms()
 	var pos: float = float(p.get("pos", 0.0))
 	var anchor: float = float(p.get("anchor_ms", 0.0))
 	if bool(p.get("playing", true)) and anchor > 0.0:

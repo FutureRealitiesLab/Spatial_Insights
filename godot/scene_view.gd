@@ -279,14 +279,14 @@ func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary,
 			if not NeuronView.build_video(layer, magic, info, payload):
 				return false
 			if rebuild:
-				layer.video_start_ms = Time.get_unix_time_from_system() * 1000.0
+				layer.video_start_ms = SimulationRelay.server_time_ms()
 				(layer.frame as Node3D).visible = false
 				layer.erase("frame")
 		"3a":
 			if not NeuronView.set_activity(layer, info, payload):
 				return false
 			if rebuild:
-				layer.act_start_ms = Time.get_unix_time_from_system() * 1000.0
+				layer.act_start_ms = SimulationRelay.server_time_ms()
 				(layer.frame as Node3D).visible = false   # Rahmen zeigt schon das Mesh
 				layer.erase("frame")
 			NeuronView.link(layers.get("N3m" + k, {}), layer)
