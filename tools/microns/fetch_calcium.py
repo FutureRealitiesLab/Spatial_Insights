@@ -9,6 +9,7 @@ Drei Schritte, dazwischen fetch_meshes.py:
   3. traces: Fluoreszenz dieser Neuronen aus der NWB-Datei des Scans (DANDI 000402)
      lesen, nur die noetigen Teile, in der Reihenfolge von neurons.npz. Schreibt
      traces.npy [T x N] (dF/F) und traces.json (fps, Zeitfenster, Quelle).
+  5. synapses (optional): Synapsen zwischen diesen Neuronen (CAVE), synapses.npz.
   4. video (optional): den Film, den die Maus sah, im selben Zeitfenster als
      stimulus.ogv (Theora, 30 Bilder pro Sekunde, Graustufen 256 x 144).
 
@@ -142,6 +143,27 @@ def traces(args) -> None:
 _VIDEO = {}
 
 
+def synapses(args) -> None:
+    """Synapsen zwischen den Neuronen von neurons.npz (CAVE, Datenstand v1300 wie die Meshes)."""
+    from caveclient import CAVEclient
+    client = CAVEclient("minnie65_public", auth_token=args.token) if args.token else CAVEclient("minnie65_public")
+    d = np.load(args.npz)
+    segs = [int(s) for s in d["segment"]]
+    index = {s: i for i, s in enumerate(segs)}
+    df = client.materialize.query_table(args.table, filter_in_dict={"pre_pt_root_id": segs, "post_pt_root_id": segs},
+                                        materialization_version=args.version)
+    loops = int((df.pre_pt_root_id == df.post_pt_root_id).sum())
+    df = df[df.pre_pt_root_id != df.post_pt_root_id]   # Zelle mit sich selbst: meist Fehler der Segmentierung
+    pos = np.stack(df.ctr_pt_position.to_numpy()).astype(np.float32) * (NUCLEUS_VOXEL_NM / 1000.0).astype(np.float32)
+    np.savez_compressed(args.out, nucleus=d["nucleus"], pos_um=pos,
+                        pre=np.array([index[int(s)] for s in df.pre_pt_root_id], np.float32),
+                        post=np.array([index[int(s)] for s in df.post_pt_root_id], np.float32),
+                        size=df["size"].to_numpy().astype(np.float32))
+    pairs = df.groupby(["pre_pt_root_id", "post_pt_root_id"]).ngroups
+    print(f"{args.out}: {len(df)} Synapsen zwischen {len(segs)} Neuronen ({pairs} Paare), "
+          f"{loops} Selbstverbindungen verworfen", file=sys.stderr)
+
+
 def _read_frames(job):
     """Ein Block Filmbilder (laeuft in einem eigenen Prozess, Datei bleibt je Prozess offen)."""
     import h5py
@@ -229,8 +251,14 @@ def main() -> None:
     v.add_argument("--quality", type=int, default=4, help="Theora-Qualitaet 0..10 (4: 10 min etwa 16 MB)")
     v.add_argument("--processes", type=int, default=8, help="parallele Prozesse (je eine Verbindung)")
     v.add_argument("--out", default="stimulus.ogv")
+    y = sub.add_parser("synapses", help="Synapsen zwischen den gewaehlten Neuronen")
+    y.add_argument("--npz", default="neurons.npz")
+    y.add_argument("--table", default="synapses_pni_2")
+    y.add_argument("--version", type=int, default=1300, help="Datenstand, passend zu den Meshes (v1300)")
+    y.add_argument("--token", default="", help="CAVE-Token (sonst gespeicherter Token)")
+    y.add_argument("--out", default="synapses.npz")
     args = ap.parse_args()
-    {"select": select, "traces": traces, "video": video}[args.cmd](args)
+    {"select": select, "traces": traces, "video": video, "synapses": synapses}[args.cmd](args)
 
 
 if __name__ == "__main__":

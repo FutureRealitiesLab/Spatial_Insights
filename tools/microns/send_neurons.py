@@ -40,16 +40,20 @@ import numpy as np
 from si_udp import AssetServer, Sender, lan_address, mesh_payload
 
 
-def to_room(verts_um: np.ndarray, box: list[float], scale: float, margin: float = 0.05):
-    """MICrONS (x, y nach unten, z) -> Raum (x, y, z nach oben), in die Box eingepasst."""
-    p = np.stack([verts_um[:, 0], verts_um[:, 2], -verts_um[:, 1]], axis=1).astype(np.float64)
+def to_room(verts_um: np.ndarray, box: list[float], scale: float, margin: float = 0.05, extra=()):
+    """MICrONS (x, y nach unten, z) -> Raum (x, y, z nach oben), in die Box eingepasst.
+    `extra`: weitere Punktmengen in um (z. B. Synapsen), mit derselben Abbildung."""
+    def turn(q):
+        return np.stack([q[:, 0], q[:, 2], -q[:, 1]], axis=1).astype(np.float64)
+    p = turn(verts_um)
     lo, hi = p.min(0), p.max(0)
     size = np.array([box[1] - box[0], box[3] - box[2], box[5] - box[4]])
     if scale <= 0:
         scale = (1.0 - 2 * margin) * float(np.min(size / np.maximum(hi - lo, 1e-9)))
     center_box = np.array([(box[0] + box[1]) / 2, (box[2] + box[3]) / 2, (box[4] + box[5]) / 2])
     center = (lo + hi) / 2
-    return ((p - center) * scale + center_box).astype(np.float32), scale
+    out = [((turn(q) - center) * scale + center_box).astype(np.float32) for q in extra]
+    return ((p - center) * scale + center_box).astype(np.float32), scale, *out
 
 
 def normalize(traces: np.ndarray) -> np.ndarray:
@@ -86,6 +90,9 @@ def main() -> None:
     src.add_argument("--activity", help=".npy [T x N]")
     src.add_argument("--test-signal", action="store_true")
     ap.add_argument("--video", help=".ogv (Theora), laeuft synchron zur Aktivitaet")
+    ap.add_argument("--synapses", help="synapses.npz (fetch_calcium.py synapses): Kugeln, die mit der "
+                                       "sendenden Zelle aufleuchten")
+    ap.add_argument("--synapse-radius-mm", type=int, default=12, help="Kugelgroesse der Synapsen")
     ap.add_argument("--screen-box", type=float, nargs=6, default=[2.4, 5.6, 3.9, 3.95, 1.0, 2.8],
                     metavar=("XMIN", "XMAX", "YMIN", "YMAX", "ZMIN", "ZMAX"),
                     help="Leinwand: x und z spannen das Bild auf, y ist die Lage")
@@ -112,7 +119,13 @@ def main() -> None:
     offsets = np.concatenate([[0], np.cumsum(counts)[:-1]])
     faces = d["faces"].astype(np.int64)
     faces += np.repeat(offsets, d["face_count"])[:, None]
-    points, scale = to_room(d["verts_um"], args.box, args.scale)
+    syn = None
+    if args.synapses:
+        syn = np.load(args.synapses)
+        if list(syn["nucleus"]) != list(d["nucleus"]):
+            sys.exit(f"{args.synapses} passt nicht zu {args.npz} (andere Neuronen). Neu erzeugen.")
+    points, scale, *syn_pos = to_room(d["verts_um"], args.box, args.scale,
+                                     extra=[syn["pos_um"]] if syn is not None else [])
 
     if args.fps <= 0:
         meta = os.path.splitext(args.activity or "")[0] + ".json"
@@ -140,10 +153,13 @@ def main() -> None:
         if host.startswith("127."):
             print("Achtung: keine LAN-Adresse gefunden, Brillen erreichen 127.0.0.1 nicht. --http-host setzen.",
                   file=sys.stderr)
+    if syn is not None:
+        print(f"{len(syn['pre'])} Synapsen zwischen den Neuronen", file=sys.stderr)
     print(f"{n} Neuronen, {len(points)} Punkte, {len(faces)} Dreiecke, Massstab {scale * 1000:.2f} mm/um, "
           f"Aktivitaet {values.shape[0]} Schritte bei {args.fps:.2f} Hz", file=sys.stderr)
     try:
-        loop(snd, assets, args, points, d["normals"], neuron, faces, n, values, video)
+        synapses = (syn_pos[0], syn["pre"], syn["post"]) if syn is not None else None
+        loop(snd, assets, args, points, d["normals"], neuron, faces, n, values, video, synapses)
     except KeyboardInterrupt:
         pass
 
@@ -159,7 +175,7 @@ def video_size(path: str) -> tuple[int, int]:
     return w, h
 
 
-def loop(snd, assets, args, points, normals, neuron, faces, n, values, video) -> None:
+def loop(snd, assets, args, points, normals, neuron, faces, n, values, video, synapses=None) -> None:
     refs = []
     if assets is not None:
         # Grosse Daten einmal ablegen; ueber UDP gehen nur kurze Verweise.
@@ -180,6 +196,8 @@ def loop(snd, assets, args, points, normals, neuron, faces, n, values, video) ->
             if video:
                 snd.send_video(0, video[0], video[1], video[2], args.screen_box, frame_id=1)
         snd.send_activity(0, values, args.fps, frame_id=1)
+        if synapses is not None:
+            snd.send_synapses(0, *synapses, n, args.synapse_radius_mm, frame_id=1)
         print(f"gesendet an {args.address}:{args.port} ({time.time() - t:.1f} s)", file=sys.stderr)
         if args.repeat <= 0:
             break

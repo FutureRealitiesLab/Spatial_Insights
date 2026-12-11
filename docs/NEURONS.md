@@ -13,7 +13,14 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 >
 > **Warum er sich anbietet.** Es sind echte Messungen, kein Modell. Man hat für dieselben Zellen **Form und Aktivität**, dazu den Film, den die Maus sah. Alles ist frei verfügbar (CC BY 4.0) und gut dokumentiert (Nature, 2025). Und die Formen sind schön: Sie zeigen, wie dicht und verzweigt Gehirngewebe wirklich ist.
 >
-> **Wie wir es zeigen.** Wir wählen 40 Nervenzellen, für die Form und Aktivität bekannt sind, und holen ihre 3D-Formen. Zwei davon zeigen wir sehr fein, die anderen etwas gröber, damit die Brille flüssig bleibt. Im Raum stehen die Zellen etwa 3 m groß: Ein Zellkörper ist so groß wie ein Tennisball, und man kann zwischen den Fortsätzen umhergehen. Dann spielen wir 10 Minuten der echten Messung ab: Jede Zelle leuchtet auf, wenn sie damals aktiv war. Dahinter läuft auf einer Leinwand der Film, den die Maus in genau diesem Moment sah. Der Server gibt die Zeit vor, alle Brillen sehen dasselbe im selben Augenblick.
+> **Wie wir es zeigen.** Wir wählen 40 Nervenzellen, für die Form und Aktivität bekannt sind, und holen ihre 3D-Formen. Zwei davon zeigen wir sehr fein, die anderen etwas gröber, damit die Brille flüssig bleibt. Im Raum stehen die Zellen etwa 3 m groß: Ein Zellkörper ist so groß wie ein Tennisball, und man kann zwischen den Fortsätzen umhergehen. Dann spielen wir 10 Minuten der echten Messung ab: Jede Zelle leuchtet auf, wenn sie damals aktiv war. Dahinter läuft auf einer Leinwand der Film, den die Maus in genau diesem Moment sah. Die 27 Synapsen, über die diese 40 Zellen direkt verbunden sind, sind kleine Kugeln, die aufleuchten, wenn die sendende Zelle aktiv ist. Der Server gibt die Zeit vor, alle Brillen sehen dasselbe im selben Augenblick.
+>
+> **Was man sieht, und was nicht.**
+>
+> - **Film und Leuchten gehören zusammen.** Beide stammen aus derselben Aufnahme mit derselben Uhr. Leuchtet eine Zelle, war sie in genau diesem Moment des Films aktiv (auf etwa 0,1 s genau). Das ist kein Zufall und keine Animation.
+> - **Aber man sieht keinen einfachen Zusammenhang.** Jede Zelle reagiert nur auf bestimmte Dinge in einem kleinen Teil des Blickfelds, etwa eine Kante in einer bestimmten Richtung, die sich bewegt. Viele Zellen sind auch ohne Bild aktiv oder reagieren darauf, ob die Maus läuft. Ein heller Film lässt deshalb nicht alles aufleuchten. Und das Leuchten kommt leicht verzögert: Die Zelle braucht etwa 0,1 s, der Leuchtstoff noch einige Zehntelsekunden mehr.
+> - **Es leuchtet immer die ganze Zelle.** Gemessen wurde nur ein Wert pro Zelle, am Zellkörper, etwa 9-mal pro Sekunde. Wohin ein Signal in der Zelle läuft, zeigt die Messung nicht: Ein Nervenimpuls durchläuft die Zelle in wenigen Millisekunden, viel schneller als ein Messbild. Wandernde "Datenpakete" wären deshalb eine erfundene Veranschaulichung. Wir färben die ganze Zelle, weil sie als Ganzes gemessen wurde.
+> - **Der Unterschied zu einer Animation** liegt nicht im Aussehen, sondern darin, dass es stimmt: Es sind echte Zellen mit ihrer echten Form an ihrem echten Ort, und sie leuchten genau dann, wenn sie in der Messung aktiv waren. Man kann daran echte Dinge beobachten: Die meisten Zellen sind die meiste Zeit still, wenige sind sehr aktiv. Direkte Nachbarn verhalten sich oft verschieden. Manche Gruppen werden gemeinsam aktiv. Bei manchen Szenenwechseln im Film reagieren viele Zellen zugleich. Mit bloßem Auge ist das von Zufallsfarben schwer zu unterscheiden. Darum braucht die Darstellung eine Erklärung, und es hilft, einzelne Zellen hervorzuheben (siehe [Offen](#offen)).
 
 ![40 koregistrierte Neuronen mit gemessener Aktivität, Blick aus der Nähe](img/neurons_calcium_near.png)
 
@@ -27,12 +34,16 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 
 *Dahinter auf einer Leinwand der Film, den die Maus während der Messung sah, synchron zur Aktivität (Blick von vorn in den Raum).*
 
+![Synapsen als Kugeln zwischen den Neuronen](img/neurons_synapses.png)
+
+*Die 27 Synapsen zwischen den 40 Neuronen als Kugeln. Ist die sendende Zelle aktiv, leuchten sie und werden größer (hier unten links orange).*
+
 ## Inhalt
 
 - [Inspiration](#inspiration)
 - [Idee](#idee)
 - [Ablauf](#ablauf)
-- [Magics N3m, N3a und N2v](#magics-n3m-n3a-und-n2v)
+- [Magics N3m, N3a, N3s und N2v](#magics-n3m-n3a-n3s-und-n2v)
 - [Abspielen](#abspielen)
 - [Werkzeuge in tools/microns](#werkzeuge-in-toolsmicrons)
 - [Detail und Leistung](#detail-und-leistung)
@@ -56,6 +67,7 @@ Spatial Insights bleibt die Basis, die Neuronen sind ein weiteres Darstellungsmo
 
 - **Geometrie einmal** (`N3m<k>`): die Meshes vieler Neuronen in einem Frame. Der Server hält ihn im Late-Join-Cache, neue Brillen bekommen ihn automatisch.
 - **Aktivität als Zeitreihe** (`N3a<k>`): eine Matrix Zeit x Neuronen, einmal gesendet. Jede Brille spielt sie selbst ab, im Takt des Servers. Pro Frame geht nichts mehr übers Netz.
+- **Synapsen** (`N3s<k>`): Kugeln an den Kontaktstellen zwischen den gewählten Zellen, die mit der sendenden Zelle aufleuchten.
 - **Film dazu** (`N2v<k>`): was die Maus während der Messung sah, auf einer Leinwand im Raum, synchron zur Zeitreihe.
 - **Aktivität live** (`N3a<k>` mit einem Zeitschritt): ein Wert pro Neuron und Frame, z. B. aus einer MATLAB-Simulation auf denselben Meshes.
 
@@ -86,14 +98,17 @@ flowchart LR
 2. `send_neurons.py` dreht die Daten in den Raum (Hirnoberfläche oben), passt sie in die Spatial Box ein und sendet Mesh und Aktivität.
 3. Der Server verteilt beides wie jeden anderen Frame. Die Brillen bauen das Mesh einmal und legen die Zeitreihe als Textur auf die GPU. Der Shader färbt jedes Neuron nach seinem Wert zur aktuellen Zeit.
 
-## Magics N3m, N3a und N2v
+## Magics N3m, N3a, N3s und N2v
+
+Allgemeine Beschreibung mit MATLAB-Funktionen und Beispielen: [MAGICS_N.md](MAGICS_N.md). Hier die Einzelheiten für die Neuronen.
 
 Gemeinsamer Header wie bei allen Magics (44 Byte, siehe [MATLAB.md](MATLAB.md#paketformat)), dann 12 Byte Typ-Header, dann die Nutzdaten. Gesamtkopf 56 Byte, little-endian.
 
 | Magic | Typ-Header (ab Byte 44) | Nutzdaten |
 |---|---|---|
-| `N3m<k>` | uint32 Punkte `nv`, uint32 Dreiecke `nf`, uint32 Neuronen `nn` | float32 Punkte `[nv x 3]` (absolut in Box-Einheiten, x y z, z oben), int8 Normalen `[nv x 4]` (x y z 0, ±127), float32 Neuronen-Index je Punkt `[nv]` (0 .. nn-1), uint32 Dreiecke `[nf x 3]` (gegen den Uhrzeigersinn von außen) |
+| `N3m<k>` (Formen vieler Objekte, kein GLB, sondern drei Listen: Punkte, Dreiecke, Objektnummer je Punkt; ein GLB wandelt `send_glb.py` um) | uint32 Punkte `nv`, uint32 Dreiecke `nf`, uint32 Neuronen `nn` | float32 Punkte `[nv x 3]` (absolut in Box-Einheiten, x y z, z oben), int8 Normalen `[nv x 4]` (x y z 0, ±127), float32 Neuronen-Index je Punkt `[nv]` (0 .. nn-1), uint32 Dreiecke `[nf x 3]` (gegen den Uhrzeigersinn von außen) |
 | `N3a<k>` | uint32 Zeitschritte `T`, uint32 Neuronen `N`, float32 Schritte pro Sekunde | uint8 `[T x N]` zeitschrittweise (erst alle Neuronen von Schritt 0, dann Schritt 1, ...), 0..255 entspricht 0..1 |
+| `N3s<k>` | uint32 Synapsen `S`, uint32 Neuronen `nn`, uint32 Kugelradius in mm | float32 Positionen `[S x 3]`, float32 sendende Zelle `[S]`, float32 empfangende Zelle `[S]` (Indizes wie in `N3m<k>`). Die Kugel leuchtet und wächst mit der Aktivität der sendenden Zelle |
 | `N2v<k>` | uint32 Bytes, uint32 Breite, uint32 Höhe | Ogg-Theora-Datei (`.ogv`). Die Spatial Box ist die Leinwand: x und z spannen das Bild auf, y ist die Lage (Blick in Richtung +y, x nach rechts, z nach oben). Zeit 0 des Films = Schritt 0 von `N3a<k>` |
 
 - Mesh, Aktivität und Film mit gleicher Ziffer `k` gehören zusammen, die Reihenfolge der Ankunft ist egal.
@@ -155,7 +170,7 @@ venv\Scripts\python send_neurons.py neurons.npz --activity traces.npy --video st
 - **CAVE-Token:** Für `select` nötig, mit `--token` übergeben oder einmal speichern (dann ohne `--token`): `venv\Scripts\python -c "from caveclient import CAVEclient; CAVEclient('minnie65_public').auth.save_token(token='DEIN_TOKEN')"`. Den Token gibt es unter `https://global.daf-apis.com/auth/api/v1/create_token`, einmal die Nutzungsbedingungen unter `https://global.daf-apis.com/sticky_auth/api/v1/tos/2/accept` akzeptieren.
 - **Godot vorher starten:** F5 und *SERVER* (oder `simulation_scene.tscn` mit F6, Direktmodus). Es gibt keine eigene Neuronen-Szene: Die Neuronen erscheinen in der Simulationsszene, sobald `send_neurons.py` sendet. Ohne `--address` geht es an `127.0.0.1` (Godot auf demselben Rechner).
 - **Laufzeit:** Meshes etwa 15 s, Kurven etwa 20 s, Film etwa 1 bis 5 min (8 parallele Prozesse, mit Fortschrittsanzeige; hängt von der Verbindung in die USA ab). Die Dateien bleiben liegen, beim nächsten Mal reicht `send_neurons.py`. Es sendet alle 10 s erneut, beenden mit Strg+C.
-- **Auf einem anderen Rechner ohne Download:** die fünf Dateien `neurons.npz`, `traces.npy`, `traces.json`, `nuclei.txt` und `stimulus.ogv` (zusammen etwa 40 MB) in dessen `tools\microns` kopieren, z. B. über die HTW-Cloud. `start_neurons.bat` überspringt dann alle Schritte, braucht keinen Token und installiert nur `numpy`.
+- **Auf einem anderen Rechner ohne Download:** die sechs Dateien `neurons.npz`, `traces.npy`, `traces.json`, `nuclei.txt`, `stimulus.ogv` und `synapses.npz` (zusammen etwa 32 MB) in dessen `tools\microns` kopieren, z. B. über die HTW-Cloud. `start_neurons.bat` überspringt dann alle Schritte, braucht keinen Token und installiert nur `numpy`.
 
 **Ohne CAVE-Token** (nur Form, Testsignal):
 
@@ -173,7 +188,8 @@ venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 6.3 --ad
 
 | Datei | Aufgabe |
 |---|---|
-| `fetch_calcium.py` | `select`: koregistrierte Neuronen eines Scans (CAVE `coregistration_manual_v4`, je Zellkern die beste Zuordnung, die nächsten zur Mitte). `traces`: Fluoreszenz aus der NWB-Datei (DANDI, nur der Ausschnitt), dF/F mit dem 10. Perzentil als Grundlinie, über 3 Bilder geglättet, in der Reihenfolge von `neurons.npz`. `video`: Film im selben Zeitfenster (gleiche Uhr wie die Messung), jedes 2. Bild, Theora-Qualität 4 |
+| `fetch_calcium.py` | `select`: koregistrierte Neuronen eines Scans (CAVE `coregistration_manual_v4`, je Zellkern die beste Zuordnung, die nächsten zur Mitte). `traces`: Fluoreszenz aus der NWB-Datei (DANDI, nur der Ausschnitt), dF/F mit dem 10. Perzentil als Grundlinie, über 3 Bilder geglättet, in der Reihenfolge von `neurons.npz`. `video`: Film im selben Zeitfenster (gleiche Uhr wie die Messung), jedes 2. Bild, Theora-Qualität 4. `synapses`: Synapsen zwischen den Neuronen (CAVE `synapses_pni_2`, Datenstand v1300 wie die Meshes, ohne Selbstverbindungen) |
+| `send_glb.py` | vorhandenes 3D-Modell (GLB, OBJ, STL) als `N3m0` senden, jedes Teilobjekt eine Nummer ([MAGICS_N.md](MAGICS_N.md#vorhandene-3d-modelle-glb-obj-stl)) |
 | `fetch_meshes.py` | Auswahl, Meshes holen (gröbste Server-Stufe, die reicht), Bruchstücke verschmelzen, lose Teile entfernen, vereinfachen, Normalen |
 | `send_neurons.py` | Lage im Raum, Normierung der Aktivität (je Neuron 1. bis 99,5. Perzentil), Testsignal, Senden mit Wiederholung |
 | `si_udp.py` | Python-Sender des Protokolls (bisher nur `N3m`, `N3a`) |
@@ -209,12 +225,13 @@ Lizenz der MICrONS-Daten: CC-BY 4.0, bei Veröffentlichungen den MICrONS-Datensa
 - **Messung:** 14 Scans einer Maus (sub-17797), je 6 Bildebenen (fields) mit etwa 1450 Zellen, 8,6 Bilder pro Sekunde, etwa 97 Minuten. Pro Scan eine NWB-Datei von 60 bis 95 GB (mit Rohbildern); gelesen werden nur die Kurven im Zeitfenster.
 - **Koregistrierung:** `coregistration_manual_v4` hat 19 181 Einträge. Am meisten: Sitzung 9 Scan 3 (1709), Sitzung 8 Scan 5 (1626), Sitzung 7 Scan 4 (1529). In Sitzung 9 Scan 3 sind nur die Ebenen 2, 4 und 6 zugeordnet.
 - **Unit zu Spalte:** `unit_id` zählt über alle Ebenen durch. Spalte = `unit_id` minus Zellen der Ebenen davor minus 1. Geprüft am 2026-12-10: Die NWB-Datei speichert für einen Teil der Zellen die Position der zugeordneten EM-Zelle. Bei 365 von 388 liegt sie weniger als 5 µm von der Position in `coregistration_manual_v4` entfernt (die übrigen vermutlich spätere Korrekturen der Tabelle).
-- **Was man sieht:** Calcium ist langsam (Anstieg und Abklingen über etwa eine Sekunde). Es zeigt, welche Zellen gemeinsam aktiv werden, keine einzelnen Spikes und keine Signalwege über Synapsen.
-- **Reiz:** Die NWB-Datei enthält auch den Film, den die Maus sah (`acquisition/Video: stimulus_...`, 144 x 256 Pixel, etwa 60 Bilder pro Sekunde, mit Zeitstempeln) sowie Pupille und Laufband.
+- **Was man sieht:** Calcium ist langsam (Anstieg und Abklingen über etwa eine Sekunde). Es zeigt, welche Zellen gemeinsam aktiv werden, keine einzelnen Spikes und keine Signalwege über Synapsen. Ausführlich im Kasten "Was man sieht, und was nicht" oben.
+- **Reiz:** Laut MICrONS-Veröffentlichung bestehen die Filme aus kurzen Ausschnitten aus Kinofilmen, Sportvideos (Sports-1M) und gerenderten Szenen, dazu künstliche Muster (bewegtes Rauschen mit Richtung). Welche Filme genau, steht nicht in der NWB-Datei. Die Datei enthält auch den Film, den die Maus sah (`acquisition/Video: stimulus_...`, 144 x 256 Pixel, etwa 60 Bilder pro Sekunde, mit Zeitstempeln) sowie Pupille und Laufband.
 
 ## Offen
 
 1. **Auf der Brille messen:** Bildrate mit 1 Million Dreiecken, ggf. Detailstufen nach Abstand.
-2. **Verbindungen:** Synapsen zwischen den gewählten Neuronen als Punkte (`P3p`) oder Linien.
-3. **UDP-Empfang in einem eigenen Thread:** Damit große Frames (auch aus MATLAB) nicht von der Bildrate abhängen.
-4. **MATLAB:** `N3a` in `udpSend` aufnehmen.
+2. **Erklären im Raum:** eine Hero-Zelle hervorheben und ihre Kurve auf einer Tafel mitlaufen lassen (sieht man, dass sie zu bestimmten Filmszenen feuert?), Szenenwechsel markieren. Das macht den Unterschied zu einer Zufallsanimation sichtbar.
+3. **Mehr Synapsen:** Zwischen den 40 Zellen gibt es nur 27. Alle Eingänge einer Hero-Zelle (einige tausend, die sendenden Zellen meist ohne Messung, also grau) würden zeigen, wie dicht sie besetzt ist.
+4. **UDP-Empfang in einem eigenen Thread:** Damit große Frames (auch aus MATLAB) nicht von der Bildrate abhängen ([UDP_EMPFANG.md](UDP_EMPFANG.md)).
+5. **MATLAB:** Die neuen Magics in `udpOpen`/`udpSend` aufnehmen. Bis dahin bauen `tools/matlab/siN3m.m`, `siN3a.m`, `siN3s.m` und `siPackets.m` die Pakete ([MAGICS_N.md](MAGICS_N.md)).

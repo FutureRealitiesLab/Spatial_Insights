@@ -16,7 +16,7 @@ extends Node3D
 ## V 2q/3q<c> Pfeile mit exakter Laenge (c: 0 Farbe nach Betrag aus dem Verlauf, 1..9 feste Farbe)
 ## P 2p/3p<c> Partikel (c: 0 Farbe nach Geschwindigkeit aus dem Verlauf, 1..9 feste Farbe)
 ## P 2q/3q<c> Partikelvektoren (auch Strassen), wie V q
-## N 3m<k>    Neuronen-Meshes, N 3a<k> Aktivitaet je Neuron dazu, N 2v<k> Film auf einer
+## N 3m<k>    Neuronen-Meshes, N 3a<k> Aktivitaet je Neuron dazu, N 3s<k> Synapsen, N 2v<k> Film auf einer
 ##            Leinwand, synchron zur Aktivitaet (Modul neuron_view.gd)
 ##
 ## Koordinaten wie in MATLAB (x, y, z); die Node `Plot` dreht sie so, dass z in
@@ -289,6 +289,14 @@ func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary,
 				return false
 			_apply_colors(layer.neuron_mat)
 			NeuronView.link(layer, layers.get("N3a" + k, {}))
+		"3s":
+			if not NeuronView.build_synapses(layer, info, payload):
+				return false
+			_apply_colors(layer.neuron_mat)
+			NeuronView.link(layer, layers.get("N3a" + k, {}))
+			if rebuild:
+				(layer.frame as Node3D).visible = false   # Rahmen zeigt schon das Mesh
+				layer.erase("frame")
 		"2v":
 			if not NeuronView.build_video(layer, magic, info, payload):
 				return false
@@ -304,6 +312,7 @@ func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary,
 				(layer.frame as Node3D).visible = false   # Rahmen zeigt schon das Mesh
 				layer.erase("frame")
 			NeuronView.link(layers.get("N3m" + k, {}), layer)
+			NeuronView.link(layers.get("N3s" + k, {}), layer)
 		_:
 			return false
 	return true

@@ -11,10 +11,14 @@ extends RefCounted
 ## N2v<k>  Film zur Zeitreihe (z. B. was die Maus sah). dims = [Bytes, Breite, Hoehe],
 ##         Payload: Ogg-Theora-Datei. Die Box ist die Leinwand: x und z spannen das Bild
 ##         auf, y ist die Lage (Blick in Richtung +y). Zeit 0 = Schritt 0 von N3a<k>.
+## N3s<k>  Synapsen als Kugeln. dims = [Synapsen S, Neuronen N, Radius in mm].
+##         Payload: float32 Positionen [S x 3] (Box-Einheiten), float32 sendende Zelle [S],
+##         float32 empfangende Zelle [S] (Indizes wie in N3m<k>). Leuchten mit N3a<k>.
 ## Mesh, Aktivitaet und Film mit gleicher Ziffer k gehoeren zusammen, die Reihenfolge der
 ## Ankunft ist egal.
 
 const SHADER := preload("res://neuron.gdshader")
+const SYNAPSE_SHADER := preload("res://synapse.gdshader")
 ## Groesste Texturkante (GLES3 garantiert weniger, Brillen und PCs koennen 16384).
 const MAX_TEX := 16384
 
@@ -104,6 +108,46 @@ static func set_activity(layer: Dictionary, info: Dictionary, payload: PackedByt
 	layer.act_tex = tex
 	layer.act = {"tex": tex, "neurons": neurons, "rows": rows, "steps": steps,
 			"fps": float(info.get("fps", 0.0))}
+	return true
+
+
+## Synapsen als Kugeln (MultiMesh, ein Zeichenaufruf). Die Indizes der Zellen liegen in den
+## Instanzdaten, der Shader liest damit die Aktivitaet der sendenden Zelle.
+static func build_synapses(layer: Dictionary, info: Dictionary, payload: PackedByteArray) -> bool:
+	var count: int = info.dims[0]
+	if payload.size() != count * 20:
+		return false
+	var pos := payload.slice(0, count * 12).to_float32_array()
+	var pre := payload.slice(count * 12, count * 16).to_float32_array()
+	var post := payload.slice(count * 16, count * 20).to_float32_array()
+	if layer.has("neuron_inst"):
+		(layer.neuron_inst as Node).queue_free()
+		layer.mats.erase(layer.neuron_mat)
+	var ball := SphereMesh.new()
+	var radius := maxf(float(info.dims[2]), 1.0) / 1000.0
+	ball.radius = radius
+	ball.height = radius * 2.0
+	ball.radial_segments = 12
+	ball.rings = 6
+	var mat := ShaderMaterial.new()
+	mat.shader = SYNAPSE_SHADER
+	ball.material = mat
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_custom_data = true
+	multi.mesh = ball
+	multi.instance_count = count
+	for i in count:
+		multi.set_instance_transform(i, Transform3D(Basis(), Vector3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2])))
+		multi.set_instance_custom_data(i, Color(pre[i], post[i], 0.0, 0.0))
+	var inst := MultiMeshInstance3D.new()
+	inst.multimesh = multi
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layer.root.add_child(inst)
+	layer.neuron_inst = inst
+	layer.neuron_mat = mat
+	layer.mats.append(mat)
+	layer.neurons = int(info.dims[1])
 	return true
 
 

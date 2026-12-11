@@ -4,6 +4,14 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Synapsen, MATLAB-Funktionen, GLB senden (2026-12-11, noch keine APK)
+- **Neuer Magic `N3s<k>`:** Kugeln, die mit der Aktivität eines Objekts leuchten und wachsen (`synapse.gdshader`, `MultiMesh`, ein Zeichenaufruf). `fetch_calcium.py synapses` holt die Synapsen zwischen den gewählten Neuronen (CAVE, v1300): 27 zwischen 40 Neuronen, 234 Selbstverbindungen verworfen. `send_neurons.py --synapses`, im Startskript als Schritt 7.
+- Gemeinsame Shader-Funktion `neuron_activity.gdshaderinc` für Neuronen und Synapsen.
+- **MATLAB:** `tools/matlab/siPackets.m`, `siN3m.m`, `siN3a.m`, `siN3s.m`, Beispiel `siDemoN.m`. In Octave 8.4 Byte für Byte gleich mit dem Python-Sender, in Godot angezeigt. `udpport` in MATLAB ungetestet.
+- `si_udp.py`: Aktivität rundet wie MATLAB (double, x,5 aufrunden), damit beide dieselben Bytes senden.
+- **`send_glb.py`:** vorhandenes 3D-Modell (GLB, OBJ, STL) als `N3m0`, jedes Teilobjekt eine Nummer, Liste in `<modell>.objects.csv`, Drehung y oben auf z oben. Getestet mit Würfel, Kugel, Zylinder.
+- Doku: [docs/MAGICS_N.md](docs/MAGICS_N.md) (für den Einstieg in MATLAB), `NEURONS.md`: "Was man sieht, und was nicht", Synapsen.
+
 ### Startskript, schnellerer Film, Doku (2026-12-11)
 - `tools/microns/start_neurons.bat` (Windows) und `start_neurons.sh`: Umgebung anlegen, jeden Schritt nur bei fehlendem Ergebnis, dann senden. Mit vorhandenen Dateien (z. B. von einem anderen Rechner kopiert) kein Download und kein Token nötig. `.bat` ungetestet (kein Windows zur Hand), `.sh` getestet.
 - `fetch_calcium.py video`: 8 Prozesse statt Threads (h5py erlaubt pro Prozess nur einen Zugriff), Fortschrittsanzeige. Hier 68 s statt 4,5 min, dekodierte Bilder identisch.

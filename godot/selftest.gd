@@ -62,7 +62,7 @@ func _ext_header(magic: String, dims: Array, vspan: Array, nostates: int) -> Pac
 			h.resize(12)
 			h.encode_u32(0, dims[0])
 			h.encode_u32(4, dims[1])
-			if magic[2] == "m" or magic[2] == "v":
+			if magic[2] == "m" or magic[2] == "v" or magic[2] == "s":
 				h.encode_u32(8, dims[2])
 			else:
 				h.encode_float(8, vspan[0])   # fps
@@ -269,6 +269,18 @@ func _test_neurons(r: Node, view: Node) -> void:
 			"vspan": [], "nostates": 0, "fps": 6.0}, long)
 	var img: Image = (view.layers["N3a0"].act.tex as ImageTexture).get_image()
 	_check(img.get_width() == 4 and img.get_height() == 16384 and img.get_pixel(3, 0).r8 == 99, "neuron blocks")
+	# Synapsen (N3s): zwei Kugeln, verbunden mit der Aktivitaet.
+	var syn := PackedFloat32Array([2.0, 1.0, 1.0, 3.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0]).to_byte_array()
+	for p in _packets("N3s0", 31, 1, [2, 2, 12], [], 0, syn, 64):
+		r.handle_packet(p)
+	var sf: Dictionary = r.pop_frame()
+	_check(not sf.is_empty() and sf.info.dims == [2, 2, 12], "synapse frame")
+	if not sf.is_empty():
+		view.show_frame(sf.magic, sf.info, sf.payload)
+	_check(view.layers.has("N3s0") and (view.layers["N3s0"].neuron_inst as MultiMeshInstance3D).multimesh.instance_count == 2, "synapse layer")
+	if view.layers.has("N3s0"):
+		# Instanzdaten (Zellindizes) liest der Headless-Renderer nicht zurueck, im Bild geprueft.
+		_check(view.layers["N3s0"].neuron_mat.get_shader_parameter("act_steps") == 20000, "synapse linked")
 	# Film (N2v): Kopf und Groesse; Abspielen braucht eine echte Theora-Datei (nicht im Test).
 	var ogv := PackedByteArray()
 	ogv.resize(150)

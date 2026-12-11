@@ -12,6 +12,9 @@ Bisher nur die Neuronen-Magics:
           (erst alle Neuronen von Schritt 0, dann Schritt 1, ...), 0..255 = 0..1.
           T = 1 ist ein Live-Frame (z. B. aus einer Simulation), T > 1 spielen die
           Brillen selbst ab, im Takt des Servers. Gehoert zum Mesh N3m<k> mit gleichem k.
+  N3s<k>  Synapsen als Kugeln. Header: uint32 Synapsen S, uint32 Neuronen N, uint32 Radius in mm.
+          Payload: float32 Positionen [S x 3], float32 sendende Zelle [S], float32 empfangende
+          Zelle [S] (Indizes wie in N3m<k>). Leuchten mit der Aktivitaet der sendenden Zelle.
   N2v<k>  Film zur Zeitreihe N3a<k> (z. B. was die Maus sah), einmal senden.
           Header: uint32 Bytes, uint32 Breite, uint32 Hoehe. Payload: Ogg-Theora-Datei.
           Die Box ist die Leinwand: x und z spannen das Bild auf, y ist die Lage
@@ -89,10 +92,17 @@ class Sender:
 
     def send_activity(self, k: int, values01: np.ndarray, fps: float, frame_id: int | None = None) -> int:
         """values01: [T x N] oder [N], Werte 0..1."""
-        a = np.atleast_2d(np.asarray(values01, np.float32))
-        q = np.round(np.clip(a, 0.0, 1.0) * 255.0).astype(np.uint8)
+        a = np.atleast_2d(np.asarray(values01, np.float64))
+        # Wie MATLAB round(): in double rechnen, x,5 aufrunden (gleiche Bytes wie siN3a.m)
+        q = np.floor(np.clip(a, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
         t, n = q.shape
         return self._send(f"N3a{k}", struct.pack("<2If", t, n, fps), q.tobytes(), frame_id)
+
+    def send_synapses(self, k: int, points: np.ndarray, pre: np.ndarray, post: np.ndarray,
+                      neuron_count: int, radius_mm: int = 12, frame_id: int | None = None) -> int:
+        payload = (np.ascontiguousarray(points, "<f4").tobytes() + np.asarray(pre, "<f4").tobytes()
+                   + np.asarray(post, "<f4").tobytes())
+        return self._send(f"N3s{k}", struct.pack("<3I", len(points), neuron_count, radius_mm), payload, frame_id)
 
     def send_video_ref(self, k: int, url: str, ogv: bytes, width: int, height: int, screen_box,
                        frame_id: int | None = None) -> int:

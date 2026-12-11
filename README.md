@@ -67,7 +67,8 @@ Spatial_Insights/
 │   ├── INSTALL.md               Rechner einrichten, Export, Firewall
 │   ├── MATLAB.md                Senden, Magics, Demos, udpDemo
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
-│   ├── NEURONS.md               Neuronen aus MICrONS, Magics N3m/N3a (Prototyp)
+│   ├── NEURONS.md               Neuronen aus MICrONS (Prototyp)
+│   ├── MAGICS_N.md              Neue Magics N3m, N3a, N3s, N2v (für MATLAB)
 │   ├── ARCHITECTURE.md          Entscheidungen, Bandbreite, Messungen
 │   ├── UDP_EMPFANG.md           Vorschlag: UDP-Empfang in eigenem Thread
 │   ├── plan.md                  offene Aufgaben
@@ -90,7 +91,8 @@ Spatial_Insights/
 │   ├── modul_data_channel/         Datenkanal Server zu Clients
 │   └── addons/situs_core/          Situs Core (git subtree, nicht ändern)
 └── tools/
-    ├── microns/                 Python: MICrONS-Neuronen holen und senden
+    ├── microns/                 Python: MICrONS-Neuronen holen und senden, GLB senden
+    ├── matlab/                  MATLAB: Pakete der neuen Magics bauen, Beispiel
     ├── setup_android.ps1        richtet einen Rechner für den APK-Export ein
     └── debug.keystore           gemeinsamer Debug-Schlüssel (alle Rechner signieren gleich)
 
@@ -131,7 +133,7 @@ Ein vierstelliger Magic wählt Datenformat und Darstellung: Datentyp (`S` Skalar
 | `S3v<a>`, `C3v<a>` | Volumen mit Deckkraft `a` | `[ny nx nz]` |
 | `V2p/V3p`, `V2q/V3q` | Gitterpunkte bzw. Pfeile | `[ny nx nz 2/3]` |
 | `P2p/P3p`, `P2q/P3q` | Partikel bzw. Partikelvektoren | `[N nd]` oder `[N 2*nd]` |
-| `N3m<k>`, `N3a<k>`, `N2v<k>` | Neuronen-Meshes, ihre Aktivität (Zeitreihe oder live) und ein Film dazu auf einer Leinwand, Prototyp | Python-Sender, [docs/NEURONS.md](docs/NEURONS.md) |
+| `N3m<k>`, `N3a<k>`, `N3s<k>`, `N2v<k>` | Formen vieler Objekte, ein Wert je Objekt (live oder Zeitreihe), leuchtende Punkte, Film. Prototyp | `tools/matlab/siN3*.m`, [docs/MAGICS_N.md](docs/MAGICS_N.md), Neuronen: [docs/NEURONS.md](docs/NEURONS.md) |
 
 Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P) über `MultiMesh`-Instanzen. Alle Details, Achsen, Wertebereich, Spatial Box: [docs/MATLAB.md](docs/MATLAB.md). Pipeline je Magic: [docs/VIEWER.md](docs/VIEWER.md#visualisierungspipeline-je-magic).
 
@@ -166,6 +168,7 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 | [docs/MATLAB.md](docs/MATLAB.md) | Senden, Magics, Paketformat, 16 Demos, `udpDemo`, `mycel3d` |
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |
 | [docs/NEURONS.md](docs/NEURONS.md) | Neuronen aus MICrONS, Calcium-Aktivität abspielen (Prototyp) |
+| [docs/MAGICS_N.md](docs/MAGICS_N.md) | Neue Magics N3m, N3a, N3s, N2v: Formate, MATLAB-Funktionen, Beispiele |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Warum so gebaut, Bandbreite, Messungen |
 | [docs/UDP_EMPFANG.md](docs/UDP_EMPFANG.md) | Vorschlag: UDP-Empfang in eigenem Thread (Problem, Lösung, Risiken) |
 | [docs/plan.md](docs/plan.md) | offene Aufgaben |
