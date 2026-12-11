@@ -39,6 +39,12 @@ const AssetLoader := preload("res://asset_loader.gd")
 ## Senkrechte durch den Raummittelpunkt. Boden, Rahmen und Daten bewegen sich gemeinsam.
 var room_offset := Vector3.ZERO
 var room_yaw_deg: float = 0.0
+## Lage der Simulation innerhalb des Raums (vom Server, Menue G): Verschiebung in Metern
+## (Raumachsen, Y oben), Drehung um die Senkrechte und Skalierung, beides um die Mitte des
+## Raumvolumens. Boden und Raumrahmen bleiben, alle Ebenen mit ihren Rahmen bewegen sich.
+var sim_offset := Vector3.ZERO
+var sim_yaw_deg: float = 0.0
+var sim_scale: float = 1.0
 ## Radius der Partikelkugeln in Metern.
 @export var particle_radius: float = 0.04
 @export var outline_path: NodePath
@@ -173,8 +179,17 @@ func _apply_layout() -> void:
 	if plot:
 		var yaw := Basis(Vector3.UP, deg_to_rad(room_rotation_deg))
 		var extra := Basis(Vector3.UP, deg_to_rad(room_yaw_deg))
-		plot.transform = Transform3D(extra * yaw * Basis(Vector3.RIGHT, -PI / 2.0),
-				extra * (yaw * Vector3(-box_size.x / 2.0, 0.0, box_size.y / 2.0)) + room_offset)
+		# Plot = Raumlage (room_offset, room_yaw) * Grundlage (MATLAB-Achsen, Boden-Mitte).
+		var base := Transform3D(yaw * Basis(Vector3.RIGHT, -PI / 2.0),
+				yaw * Vector3(-box_size.x / 2.0, 0.0, box_size.y / 2.0))
+		plot.transform = Transform3D(extra, room_offset) * base
+		# Simulation im Raum: in Raumachsen (Y oben) um die Mitte des Raumvolumens, dann in die
+		# Achsen von Plot (MATLAB) zurueckgerechnet, damit sie fuer diese Node gilt.
+		var pivot := Vector3(0.0, box_size.z / 2.0, 0.0)
+		var sim := Transform3D(Basis(), sim_offset + pivot) \
+				* Transform3D(Basis(Vector3.UP, deg_to_rad(sim_yaw_deg)).scaled(Vector3.ONE * sim_scale), Vector3.ZERO) \
+				* Transform3D(Basis(), -pivot)
+		transform = base.affine_inverse() * sim * base
 	# Der Rahmen des Betrachtervolumens bleibt aus: Jede Ebene zeichnet ihre eigene Box.
 	var outline := get_node_or_null(outline_path) as Node3D
 	if outline:
@@ -183,6 +198,14 @@ func _apply_layout() -> void:
 	if floor_outline:
 		floor_outline.scale = Vector3(box_size.x, box_size.y, 0.001)
 		floor_outline.position = Vector3(box_size.x / 2.0, box_size.y / 2.0, 0.0)
+
+
+## Simulation innerhalb des Raums verschieben, drehen und skalieren (siehe sim_offset).
+func set_sim_transform(offset: Vector3, yaw_deg: float, scale_factor: float) -> void:
+	sim_offset = offset
+	sim_yaw_deg = yaw_deg
+	sim_scale = maxf(scale_factor, 0.01)
+	_apply_layout()
 
 
 ## Raum verschieben und drehen (siehe room_offset).

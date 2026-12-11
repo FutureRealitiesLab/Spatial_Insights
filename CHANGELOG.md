@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Simulations-Menü (2026-12-11, noch keine APK)
+- **Menü `G` am Server** ("Simulation (G)"): verschiebt (X, Y, Z in m, Y oben), dreht (um Y) und skaliert nur die Daten innerhalb des Raums. Drehung und Skalierung um die Mitte des Raumvolumens, Boden und Raumrahmen bleiben. Über `view_settings` (`sim_offset`, `sim_yaw`, `sim_scale`) an alle, auch beim Late Join. Das Raum-Menü `T` bewegt weiterhin Raum und Daten zusammen.
+- `room_panel.gd` dient für beide Menüs (Option `with_scale`). `scene_view.set_sim_transform()` setzt die Lage der Node `View` innerhalb von `Plot`.
+- Selbsttest: Mitte bleibt, Skalierung, Verschiebung, Drehung, Raum unverändert. Am PC im Bild geprüft, auf der Brille ungetestet.
+
 ### Neuronen doppelt so groß (2026-12-11)
 - `send_neurons.py --zoom` (Standard 2): Faktor auf den eingepassten Maßstab, die Mitte der Zellkörper liegt in der Raummitte. Maßstab 7,1 statt 3,55 mm/µm, Zellkörper etwa 10 cm. 95 % der Punkte in der Box, lange Fortsätze ragen hinaus. `--zoom 1` ist der alte Stand.
 
