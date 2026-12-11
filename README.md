@@ -69,6 +69,7 @@ Spatial_Insights/
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
 │   ├── NEURONS.md               Neuronen aus MICrONS, Magics N3m/N3a (Prototyp)
 │   ├── ARCHITECTURE.md          Entscheidungen, Bandbreite, Messungen
+│   ├── UDP_EMPFANG.md           Vorschlag: UDP-Empfang in eigenem Thread
 │   ├── plan.md                  offene Aufgaben
 │   ├── plan_phase1.md           Phase 1: Interface, Sketching, Serversuche (Entscheidungen, Stand)
 │   ├── plan_pc_versionen.md     PC-Einstiege (Client, Einzelspieler, Server)
@@ -166,6 +167,7 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |
 | [docs/NEURONS.md](docs/NEURONS.md) | Neuronen aus MICrONS, Calcium-Aktivität abspielen (Prototyp) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Warum so gebaut, Bandbreite, Messungen |
+| [docs/UDP_EMPFANG.md](docs/UDP_EMPFANG.md) | Vorschlag: UDP-Empfang in eigenem Thread (Problem, Lösung, Risiken) |
 | [docs/plan.md](docs/plan.md) | offene Aufgaben |
 | [docs/plan_phase1.md](docs/plan_phase1.md) | Phase 1: Interface, Sketching, Serversuche |
 | [docs/plan_pc_versionen.md](docs/plan_pc_versionen.md) | PC-Versionen |

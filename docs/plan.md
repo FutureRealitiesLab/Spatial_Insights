@@ -1,6 +1,6 @@
 # Plan: offene Aufgaben
 
-Stand 2026-12-09. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](ARCHITECTURE.md). Erledigtes und Verworfenes: [ARCHIVE.md](ARCHIVE.md). Zurück zur [README](../README.md).
+Stand 2026-12-11. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](ARCHITECTURE.md). Erledigtes und Verworfenes: [ARCHIVE.md](ARCHIVE.md). Zurück zur [README](../README.md).
 
 ## Inhalt
 
@@ -41,6 +41,7 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 - [ ] **Stream an alle** (Broadcast/Multicast): Server zerlegt neu auf etwa 1400 Byte, Steuerung und Late Join bleiben auf ENet, einstellbar (`enet` oder `broadcast`). Risiken: niedrige Multicast-Rate im WLAN, Android filtert Multicast ohne Lock.
 - [ ] **Entscheidung** nach den Messungen: Einzelstreams mit Kabel reichen, oder unzuverlässig, oder Stream an alle.
 - [ ] Optional: Jitter-Puffer von einem Frame (Serverzeit liegt im Frame), `ACK_TIMEOUT_MS` anpassen, Daten von P und C gesondert prüfen.
+- [ ] **UDP-Empfang in einem eigenen Thread** (möglich, zuerst messen): `udp_receiver.gd` liest den Socket nur einmal pro Bild, der Puffer des Betriebssystems fasst nur wenige große Pakete. Große Frames verlieren so Pakete, sobald die Bildrate sinkt. Problem, Lösung, Risiken und Messplan: [UDP_EMPFANG.md](UDP_EMPFANG.md).
 
 ## Nächste Aufgaben (Stand 2026-12-09)
 
@@ -57,10 +58,12 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 - [ ] **Sketching ausbauen:** Speichern der Skizzen (kommt mit dem Buffer-File), Farbwahl je Strich, Radiergummi-Modus, Serverliste bei mehreren Servern im LAN ([plan_phase1.md](plan_phase1.md#später-mehrere-server-im-lan)). Das Grundmodul ist umgesetzt.
 - [ ] **PC-Solo als lokaler Server mit First-Person-Ansicht** prüfen ([plan_pc_versionen.md](plan_pc_versionen.md)).
 - [ ] Aggregat-Endbild bei `agg2d`/`agg3d` unter `udpDemo` wiederherstellen.
+- [ ] **Gemeinsame Serveruhr:** Clients schätzen den Abstand ihrer Uhr zur Serveruhr (Ping per RPC, Median), Zeitangaben gehen dann in Serverzeit. Die Uhren der Brillen gehen nicht zuverlässig gleich. Nötig, sobald etwas zeitlich synchron laufen soll (Buffer-File abspielen, Jitter-Puffer, Zeitreihen im Neuronen-Prototyp, dort umgesetzt).
 
 ## Aufräumen und Veröffentlichen
 
 - [ ] MATLAB-Simulationen und `udp/` als `demo/`-Ordner ins Repo holen (bisher HTW-Cloud, siehe [MATLAB.md](MATLAB.md)).
+- [ ] **`godot/` aufräumen:** Im Wurzelordner liegen über 40 Dateien (Skripte, Shader, Szenen, `.uid`) nebeneinander. Vorschlag: `godot/sim/` (Empfang, Relay, Szene), `godot/view/` (Darstellung, Shader, Farben), `godot/ui/` (Menüs, Overlay), `godot/archive/` (alter Betrachter `main.tscn`, `orbit_camera.gd`, `xr_rig.gd`), `godot/tests/` (`selftest.gd`). Verschieben im Godot-Editor (Dateisystem-Dock), damit Pfade und UIDs mitgezogen werden; danach `preload`-Pfade, Autoloads in `project.godot`, Exportfilter (`selftest`, [INSTALL.md](INSTALL.md)) und Pfade in der Doku prüfen, Selbsttest laufen lassen. Am besten, wenn kein anderer Branch offen ist (Konflikte).
 - [ ] Alte App `org.matlabcommtest.viewer*` auf allen Brillen deinstallieren.
 - [ ] Lokale Klone: `git remote set-url origin https://github.com/FutureRealitiesLab/Spatial_Insights.git`.
 - [ ] Tags `v1.0.0` und `v1.1.0` im Situs-Repo setzen, `dist` neu bauen.
