@@ -31,5 +31,5 @@ if [ ! -f synapses.npz ]; then
 fi
 SYN=()
 [ -f synapses.npz ] && SYN=(--synapses synapses.npz)
-echo "Senden ... Godot muss laufen (F5, SERVER). Beenden mit Strg+C."
+echo "Senden ... Godot sollte schon laufen (F5, SERVER). Wiederholt alle 10 s. Beenden mit Strg+C."
 exec $PY send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv "${SYN[@]}" "$@"

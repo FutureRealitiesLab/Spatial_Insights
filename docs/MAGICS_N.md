@@ -122,6 +122,13 @@ python send_glb.py stadt.glb --activity werte.csv --fps 2     # dazu eine Zeitre
 
 - Jedes Teilobjekt im Szenenbaum des Modells (jedes Mesh mit eigenem Namen) wird ein Objekt. Nummeriert wird nach Namen sortiert. Die Zuordnung Nummer zu Name steht in `stadt.objects.csv` (Spalten für Python 0-basiert und MATLAB 1-basiert).
 - glTF hat y oben, Spatial Insights z oben. Das Skript dreht das Modell (`--no-y-up` für Modelle mit z oben, etwa viele STL aus CAD). Es wird in die Box eingepasst, oder mit `--scale 1 --offset x y z` in Metern gesetzt.
+- **Modelle vorbereiten mit dem [Situs Asset Converter](https://github.com/David-Brenn/situs-asset-converter)** (David Brenn): wandelt CAD (STEP, IGES), DXF und Meshes (GLB, OBJ, STL, PLY) in GLBs, die auf der Brille gut laufen: Meter, y oben, Dreiecksbudget, doppelte Flächen entfernt, mit Prüfbericht. Danach `send_glb.py`. **Wichtig: mit `--no-merge`** (im Fenster: *Merge* abwählen). Sonst fasst der Converter alle Teile gleichen Materials zu einem Mesh zusammen, und `send_glb.py` sieht nur noch ein Objekt. Geprüft am 2026-12-11 mit Würfel, Kugel, Zylinder: mit `--no-merge` drei Objekte mit Namen, ohne eines. Da der Converter schon Meter und y oben liefert, passt `send_glb.py --scale 1` (echte Größe) oder ohne `--scale` (in die Box eingepasst).
+
+  ```bash
+  python -m situs_assets convert gelaende.step -o out/ --no-merge     # im Converter-Ordner
+  python send_glb.py out/gelaende.glb --scale 1 --offset 4 2 0        # in tools/microns
+  ```
+
 - In MATLAB geht es auch direkt: STL je Bauteil mit `stlread` laden, Punkte und Dreiecke untereinanderhängen, `id` je Bauteil setzen, `siN3m`.
 - Live-Werte aus MATLAB zu Formen aus Python brauchen dieselbe Session (siehe oben). Für den Anfang daher: Formen und Werte aus MATLAB, oder beides aus Python.
 
@@ -138,6 +145,7 @@ Für sehr große, einmalige Daten (Formen ab einigen MB, Filme) können die Pyth
 | `tools/matlab/siDemoN.m` | Beispiel: drei Würfel, die nacheinander aufleuchten |
 | `tools/microns/si_udp.py` | dasselbe in Python, dazu HTTP-Verweise |
 | `tools/microns/send_glb.py` | vorhandene 3D-Modelle als `N3m` senden |
+| [Situs Asset Converter](https://github.com/David-Brenn/situs-asset-converter) (eigenes Repo) | CAD, DXF und Meshes zu brillentauglichen GLBs aufbereiten (mit `--no-merge` für `send_glb.py`) |
 | `godot/udp_receiver.gd` | Empfang (`header_neuron`) |
 | `godot/neuron_view.gd`, `neuron.gdshader`, `synapse.gdshader`, `neuron_activity.gdshaderinc` | Darstellung |
 
@@ -168,6 +176,11 @@ Noch nicht umgesetzt (Stand 2026-12-11).
 | C. Bild auf die Fläche | MATLAB schickt eine Matrix `[ny nx]` wie bei `S2s0`, Godot legt sie über die UV-Koordinaten des GLB auf die Fläche (neuer Magic, z. B. Textur zu `N3m<k>`) | mittel (Godot, neuer Magic) | Rasterdaten über Gelände, beliebig fein, flüssig animierbar |
 
 **Empfehlung:** C für Brände. Brandsimulationen rechnen meist auf einem Raster (Zellularautomat, Ausbreitungsmodell), und auch Messdaten liegen als Raster vor. Die Matrix passt dann direkt auf das Gelände. A taugt als schneller erster Test.
+
+**Mögliche Erweiterungen im [Situs Asset Converter](https://github.com/David-Brenn/situs-asset-converter)** (statt in `send_glb.py`), weil er Geometrie ohnehin aufbereitet:
+- Weg A: Option, eine Fläche in ein Raster von Kacheln zu zerlegen (jede Kachel ein eigenes Objekt mit Namen nach Zeile und Spalte, z. B. `tile_012_034`).
+- Weg C: UV-Koordinaten für Gelände aus der Draufsicht erzeugen (x, y auf 0..1 der Ausdehnung), damit eine Matrix aus MATLAB ohne Umrechnung passt.
+- Eine Liste Nummer zu Name schreiben (wie `send_glb.py` mit `<modell>.objects.csv`), damit MATLAB weiß, welche Spalte welches Objekt färbt.
 
 **Zu klären:**
 - Woher kommt das Gelände: GLB aus Blender, oder direkt ein Höhenraster aus MATLAB? Ein reines Höhenraster kann MATLAB heute schon als `S2s1` schicken, dann bestimmt der Wert aber Höhe und Farbe zugleich.

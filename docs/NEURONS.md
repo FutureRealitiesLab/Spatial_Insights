@@ -152,6 +152,9 @@ venv/bin/python fetch_calcium.py video
 venv/bin/python send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv --address 192.168.x.y
 ```
 
+> [!IMPORTANT]
+> **Zuerst Godot starten** (F5, *SERVER*, oder `simulation_scene.tscn` mit F6), **dann** das Startskript. Läuft Godot noch nicht, erscheinen die Daten erst mit der nächsten Wiederholung (alle 10 s). Gemessen: Godot 13 bis 15 s nach dem Skript gestartet, alles nach 4 bis 8 s da.
+
 **Unter Windows am einfachsten: `start_neurons.bat`** (Doppelklick oder in der Eingabeaufforderung). Es legt die Python-Umgebung an, installiert die Pakete und führt jeden Schritt nur aus, wenn sein Ergebnis noch fehlt. Danach sendet es. Beim zweiten Start geht es also sofort ans Senden. Zum Neuerstellen die jeweilige Datei löschen (`nuclei.txt`, `neurons.npz`, `traces.npy`, `stimulus.ogv`). Weitere Angaben gehen an `send_neurons.py`, z. B. `start_neurons.bat --address 192.168.50.185`. Unter Linux und macOS: `start_neurons.sh`.
 
 Einzeln von Hand (Eingabeaufforderung, jede Zeile einzeln mit Enter):

@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Reihenfolge beim Senden, Situs Asset Converter (2026-12-11)
+- `send_neurons.py` sendet die kleinen Frames (Aktivität, Synapsen) vor den Verweisen auf Mesh und Film. Vorher ging die Aktivität oft verloren, während Godot das Mesh aufbaute. Godot nach dem Skript gestartet: alle Ebenen nach 4 bis 8 s (vorher Aktivität erst nach 15 s).
+- Hinweis im Startskript und in `NEURONS.md`: zuerst Godot starten.
+- `MAGICS_N.md`: [Situs Asset Converter](https://github.com/David-Brenn/situs-asset-converter) zum Vorbereiten von Modellen, mit `--no-merge` (geprüft), mögliche Erweiterungen dort für die Heatmap-Aufgabe.
+
 ### Startskript: Token abfragen, Synapsen optional (2026-12-11)
 - `fetch_calcium.py token`: findet einen gespeicherten CAVE-Token, sonst fragt es danach und speichert ihn. `start_neurons.bat`/`.sh` rufen das auf, wenn Auswahl oder Synapsen fehlen. Ohne Token läuft alles ohne Synapsen weiter, statt abzubrechen. `.sh` mit allen drei Fällen getestet, `.bat` ungetestet.
 - Synapsen besser sichtbar: Radius 25 mm, türkis, Meldung in der Godot-Ausgabe.

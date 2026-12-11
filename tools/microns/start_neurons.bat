@@ -8,6 +8,9 @@ rem CAVE-Token (nur fuer Auswahl und Synapsen): wird beim ersten Mal abgefragt u
 rem oder vorher  set CAVE_TOKEN=...
 setlocal
 cd /d "%~dp0"
+echo Zuerst Godot starten (F5, SERVER), dann dieses Skript. Laeuft Godot noch nicht, erscheinen
+echo die Daten erst mit der naechsten Wiederholung (alle 10 s).
+echo.
 
 if not exist venv\Scripts\python.exe (
   echo [1/7] Python-Umgebung anlegen ...
@@ -72,7 +75,7 @@ if not exist synapses.npz (
 
 set SYN=
 if exist synapses.npz set SYN=--synapses synapses.npz
-echo Senden ... Godot muss laufen (F5, SERVER). Beenden mit Strg+C.
+echo Senden ... Godot sollte schon laufen (F5, SERVER). Wiederholt alle 10 s. Beenden mit Strg+C.
 %PY% send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv %SYN% %*
 goto :eof
 

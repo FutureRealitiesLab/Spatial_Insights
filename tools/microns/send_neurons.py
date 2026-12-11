@@ -188,6 +188,11 @@ def loop(snd, assets, args, points, normals, neuron, faces, n, values, video, sy
                                                    frame_id=1))
     while True:
         t = time.time()
+        # Kleine Frames zuerst: Waehrend Godot danach das grosse Mesh aufbaut, liest es kein UDP,
+        # und was dann ankommt, geht verloren (bis zur naechsten Wiederholung).
+        snd.send_activity(0, values, args.fps, frame_id=1)
+        if synapses is not None:
+            snd.send_synapses(0, *synapses, n, args.synapse_radius_mm, frame_id=1)
         if assets is not None:
             for send in refs:
                 send()
@@ -195,9 +200,6 @@ def loop(snd, assets, args, points, normals, neuron, faces, n, values, video, sy
             snd.send_mesh(0, points, normals, neuron, faces, n, frame_id=1)
             if video:
                 snd.send_video(0, video[0], video[1], video[2], args.screen_box, frame_id=1)
-        snd.send_activity(0, values, args.fps, frame_id=1)
-        if synapses is not None:
-            snd.send_synapses(0, *synapses, n, args.synapse_radius_mm, frame_id=1)
         print(f"gesendet an {args.address}:{args.port} ({time.time() - t:.1f} s)", file=sys.stderr)
         if args.repeat <= 0:
             break
