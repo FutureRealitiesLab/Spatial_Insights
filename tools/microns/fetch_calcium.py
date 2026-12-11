@@ -27,7 +27,6 @@ Scans durch; Spalte = unit_id - (Zellen der Ebenen davor) - 1.
 
 import argparse
 import json
-import subprocess
 import sys
 
 import numpy as np
@@ -61,6 +60,7 @@ def select(args) -> None:
 
 
 def nwb_url(session: int, scan: int) -> tuple[str, str]:
+    import urllib.error
     import urllib.parse
     import urllib.request
     path = f"sub-17797/sub-17797_ses-{session}-scan-{scan}_behavior+image+ophys.nwb"
@@ -68,11 +68,19 @@ def nwb_url(session: int, scan: int) -> tuple[str, str]:
     assets = json.load(urllib.request.urlopen(q, timeout=120))["results"]
     if not assets:
         sys.exit(f"Keine NWB-Datei {path} in DANDI {DANDISET}.")
-    # Die signierte S3-Adresse erlaubt nur GET (kein HEAD), deshalb ueber curl aufloesen.
-    redirect = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{redirect_url}",
-                               f"{DANDI_API}/assets/{assets[0]['asset_id']}/download/"],
-                              capture_output=True, text=True, check=True).stdout
-    return redirect, path
+    # DANDI leitet auf eine signierte S3-Adresse um, die nur GET erlaubt (kein HEAD). Die
+    # Umleitung nicht folgen, nur ihr Ziel lesen (laeuft unter Windows, Linux und macOS).
+    class _Stop(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+    try:
+        urllib.request.build_opener(_Stop).open(
+            f"{DANDI_API}/assets/{assets[0]['asset_id']}/download/", timeout=120)
+    except urllib.error.HTTPError as err:
+        if err.code in (301, 302, 303, 307, 308) and err.headers.get("Location"):
+            return err.headers["Location"], path
+        raise
+    sys.exit("DANDI hat keine Download-Adresse geliefert.")
 
 
 def traces(args) -> None:

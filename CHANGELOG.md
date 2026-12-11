@@ -4,6 +4,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Windows: fetch_calcium.py ohne curl (2026-12-11)
+- `fetch_calcium.py traces` und `video` riefen `curl -o /dev/null` auf, das gibt es unter Windows nicht (Abbruch mit Exit-Code 23). Die Download-Adresse von DANDI wird jetzt in Python gelesen. Ergebnis unverändert.
+- `docs/NEURONS.md`: Befehle für Windows, Token speichern, wie man Godot dazu startet.
+
 ### Film der Maus auf einer Leinwand (2026-12-10, noch keine APK)
 - **Neuer Magic `N2v<k>`:** Ogg-Theora-Film, einmal gesendet, die Spatial Box ist die Leinwand. Läuft synchron zur Zeitreihe `N3a<k>` (gleiche Abspielzeit, Pause, Springen, Schleife), gemessen 0,1 s Abweichung. `neuron_view.gd` (`build_video`, `sync_video`).
 - **`fetch_calcium.py video`:** schneidet den Film aus der NWB-Datei passend zum Zeitfenster der Kurven aus (gleiche Uhr), 30 Hz, Theora, 10 min etwa 16 MB. `send_neurons.py --video`, `--screen-box`.

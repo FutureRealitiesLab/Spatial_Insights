@@ -101,7 +101,7 @@ cd tools/microns
 python -m venv venv && venv/bin/pip install -r requirements.txt
 
 # 1. 40 koregistrierte Neuronen aus Sitzung 9, Scan 3 (die naechsten zur Mitte zuerst)
-venv/bin/python fetch_calcium.py select --session 9 --scan 3 --count 40
+venv/bin/python fetch_calcium.py select --session 9 --scan 3 --count 40 --token DEIN_TOKEN
 # 2. ihre Meshes, die ersten 2 fein
 venv/bin/python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
 # 3. ihre Calcium-Kurven, 10 Minuten ab Minute 10 (nur dieser Ausschnitt wird geladen, ca. 20 s)
@@ -111,6 +111,23 @@ venv/bin/python fetch_calcium.py video
 # 5. senden (fps steht in traces.json); --screen-box legt die Leinwand fest
 venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --video stimulus.ogv --address 192.168.x.y
 ```
+
+**Unter Windows** (Eingabeaufforderung, jede Zeile einzeln mit Enter):
+
+```bat
+cd tools\microns
+python -m venv venv
+venv\Scripts\pip install -r requirements.txt
+venv\Scripts\python fetch_calcium.py select --session 9 --scan 3 --count 40 --token DEIN_TOKEN
+venv\Scripts\python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
+venv\Scripts\python fetch_calcium.py traces --npz neurons.npz
+venv\Scripts\python fetch_calcium.py video
+venv\Scripts\python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --video stimulus.ogv
+```
+
+- **CAVE-Token:** Für `select` nötig, mit `--token` übergeben oder einmal speichern (dann ohne `--token`): `venv\Scripts\python -c "from caveclient import CAVEclient; CAVEclient('minnie65_public').auth.save_token(token='DEIN_TOKEN')"`. Den Token gibt es unter `https://global.daf-apis.com/auth/api/v1/create_token`, einmal die Nutzungsbedingungen unter `https://global.daf-apis.com/sticky_auth/api/v1/tos/2/accept` akzeptieren.
+- **Godot vorher starten:** F5 und *SERVER* (oder `simulation_scene.tscn` mit F6, Direktmodus). Es gibt keine eigene Neuronen-Szene: Die Neuronen erscheinen in der Simulationsszene, sobald `send_neurons.py` sendet. Ohne `--address` geht es an `127.0.0.1` (Godot auf demselben Rechner).
+- **Laufzeit:** Meshes etwa 15 s, Kurven etwa 20 s, Film etwa 4 min. Die Dateien bleiben liegen, beim nächsten Mal reicht `send_neurons.py`. Es sendet alle 10 s erneut, beenden mit Strg+C.
 
 **Ohne CAVE-Token** (nur Form, Testsignal):
 
