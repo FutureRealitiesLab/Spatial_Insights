@@ -43,7 +43,8 @@ var frozen: bool = false
 var view_settings: Dictionary = {"show_boxes": true, "preset": "rainbow",
 		"gradient": Colormaps.preset("rainbow"), "range": Vector2(0.0, 1.0),
 		"palette": Colormaps.default_palette(),
-		"room_offset": Vector3.ZERO, "room_yaw": 0.0}
+		"room_offset": Vector3.ZERO, "room_yaw": 0.0,
+		"sim_offset": Vector3.ZERO, "sim_yaw": 0.0, "sim_scale": 1.0}
 
 # Statistik wie udp_receiver.gd (vom Debug-Overlay gelesen)
 var port: int = 4242

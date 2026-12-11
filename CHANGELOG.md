@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Simulations-Menü (2026-12-11, noch keine APK)
+- **Menü `G` am Server** ("Simulation (G)"): verschiebt (X, Y, Z in m, Y oben), dreht (um Y) und skaliert nur die Daten innerhalb des Raums. Drehung und Skalierung um die Mitte des Raumvolumens, Boden und Raumrahmen bleiben. Über `view_settings` (`sim_offset`, `sim_yaw`, `sim_scale`) an alle, auch beim Late Join. Das Raum-Menü `T` bewegt weiterhin Raum und Daten zusammen.
+- `room_panel.gd` dient für beide Menüs (Option `with_scale`). `scene_view.set_sim_transform()` setzt die Lage der Node `View` innerhalb von `Plot`.
+- Selbsttest: Mitte bleibt, Skalierung, Verschiebung, Drehung, Raum unverändert. Am PC im Bild geprüft, auf der Brille ungetestet.
+
 ### Passthrough sperrt Super Jump (2026-12-09, APK 1.261209.8)
 - Bei aktivem Passthrough ist der Super Jump gesperrt (HUD "SUPER JUMP blocked", keine Warnung). Ungetestet auf der Brille.
 

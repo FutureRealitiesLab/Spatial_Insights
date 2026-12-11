@@ -121,6 +121,7 @@ flowchart TD
 | `R` | nächste Farbvorlage für alle |
 | `M` | Farbmenü (Server) |
 | `T` | Raum-Menü (Server): Boden, Rahmen und Daten verschieben (X, Y, Z in m) und um Y drehen, je mit - / + und Zahlenfeld, Reset. Gilt für alle Brillen |
+| `G` | Simulations-Menü (Server): nur die Daten (alle Ebenen mit ihren Rahmen) innerhalb des Raums verschieben (X, Y, Z in m, Y oben), um Y drehen und skalieren (Faktor), Drehung und Skalierung um die Mitte des Raumvolumens. Boden und Raumrahmen bleiben. Reset, gilt für alle Brillen (`view_settings`: `sim_offset`, `sim_yaw`, `sim_scale`) |
 | `F3` | Overlay mit Pakete/s, Frames/s, Frame-Größe, Verworfen, Session, Magic, Ebenen, Rolle, Relay |
 | `Tab` | Netzwerk-Diagnose (Situs Core) |
 | Y/B antippen (Brille) | neue zufällige Spielerfarbe |
@@ -132,7 +133,7 @@ flowchart TD
 | Trigger halten (Brille, beide Hände) | zeichnen in der Spielerfarbe |
 | Stick links/rechts, Grip (Brille) | Strichstärke (Kugel an der Stabspitze), berührten Strich für alle löschen |
 
-Der Server hat außerdem Buttons für Freeze, Boxen, Clear, Farbvorlage, Farbmenü und Raum sowie *Delete all sketches* (HUD). Die HUD-Zeilen an den Controllern (Super Jump, FPS, Farbe, Strichstärke, Warnung) sind Nodes in `xr_player.tscn` von Situs Core.
+Der Server hat außerdem Buttons für Freeze, Boxen, Clear, Farbvorlage, Farbmenü, Raum und Simulation sowie *Delete all sketches* (HUD). Die HUD-Zeilen an den Controllern (Super Jump, FPS, Farbe, Strichstärke, Warnung) sind Nodes in `xr_player.tscn` von Situs Core.
 - **Clear** (`C`) löscht den Stand aller Ebenen bei Server und allen Clients und im Late-Join-Cache. Der nächste Frame von MATLAB baut die Ebenen neu auf. Es ist kein Freeze: läuft der Strom weiter, ist das Bild gleich wieder da. Für ein leeres Bild vorher Freeze einschalten.
 
 ## Einstellungen
@@ -192,7 +193,7 @@ Windows-Export (Preset `PC`) mit Startmenü, OpenXR per Feature-Override aus. Dr
 | `godot/scene_view.gd` | Darstellung je Magic (Ebenen), Farben |
 | `godot/field_image.gdshader`, `field_height.gdshader`, `field_slice.gdshader`, `volume_raymarch.gdshader` | Feld-Shader |
 | `godot/colormap.gdshaderinc`, `colormaps.gd`, `color_panel.gd` | Farbtabelle, Vorlagen, Farbmenü |
-| `godot/room_panel.gd` | Raum-Menü (Verschiebung und Drehung des Raums) |
+| `godot/room_panel.gd` | Raum-Menü (`T`) und Simulations-Menü (`G`, mit Skalierung) |
 | `godot/box_outline.gd`, `debug_overlay.gd` | Rahmen, Overlay |
 | `godot/modul_data_channel/` | Datenkanal Server zu Clients |
 | `godot/selftest.gd` | Test ohne Netzwerk |

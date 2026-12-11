@@ -206,7 +206,30 @@ func _test_scene() -> void:
 	_test_volume_and_detail(view)
 
 	_test_absolute_particles(view)
+	_test_sim_transform(view)
 	scene.free()
+
+
+## Simulation im Raum (Menue G): Mitte des Raumvolumens bleibt, Skalierung und Drehung um sie,
+## Verschiebung in Raumachsen (Y oben). Boden (Plot) bleibt unveraendert.
+func _test_sim_transform(view: Node3D) -> void:
+	var plot: Node3D = view.get_parent()
+	var plot_before: Transform3D = plot.transform
+	var c: Vector3 = view.box_size / 2.0                      # Mitte in MATLAB-Achsen
+	var center_world: Vector3 = plot.global_transform * c
+	var right_world: Vector3 = plot.global_transform * (c + Vector3(1.0, 0.0, 0.0))
+	view.set_sim_transform(Vector3.ZERO, 0.0, 2.0)
+	_check(view.global_transform * c == center_world or (view.global_transform * c).is_equal_approx(center_world), "sim scale keeps center")
+	_check(is_equal_approx((view.global_transform * (c + Vector3(1.0, 0.0, 0.0))).distance_to(center_world), 2.0), "sim scale 2")
+	view.set_sim_transform(Vector3(0.0, 1.0, 0.0), 0.0, 1.0)
+	_check((view.global_transform * c).is_equal_approx(center_world + Vector3(0.0, 1.0, 0.0)), "sim offset up")
+	view.set_sim_transform(Vector3.ZERO, 90.0, 1.0)
+	var turned: Vector3 = view.global_transform * (c + Vector3(1.0, 0.0, 0.0))
+	_check((view.global_transform * c).is_equal_approx(center_world) and is_equal_approx(turned.y, right_world.y)
+			and not turned.is_equal_approx(right_world), "sim yaw around vertical")
+	_check(plot.transform.is_equal_approx(plot_before), "room unchanged")
+	view.set_sim_transform(Vector3.ZERO, 0.0, 1.0)
+	_check(view.transform.is_equal_approx(Transform3D.IDENTITY), "sim reset")
 
 ## Partikelpositionen sind absolut in den Einheiten der Box (PROTOCOL.md): nichts umrechnen.
 func _test_absolute_particles(view: Node) -> void:

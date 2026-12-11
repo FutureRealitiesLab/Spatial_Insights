@@ -142,6 +142,7 @@ Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P
 | `R` | nächste Farbvorlage (Rainbow, Hot, ...) für alle |
 | `M` | Farbmenü |
 | `T` | Raum verschieben und drehen (Menü am Server) |
+| `G` | Simulation im Raum verschieben, drehen und skalieren (Menü am Server) |
 | `F3` | Overlay (Pakete/s, Frames/s, Verworfen, Magic, Ebenen, Rolle) |
 | Brille: X/A lange halten | Super Jump freischalten oder ausschalten |
 | Brille: Hinknien, schnell aufstehen | Boost-Sprung (nach Freischalten) |
