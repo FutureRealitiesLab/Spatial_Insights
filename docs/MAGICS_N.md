@@ -14,6 +14,7 @@ Für den Einstieg in MATLAB. Stand 2026-12-11, Branch `claude/admiring-maxwell-k
 - [Große Dateien per HTTP (Magic U)](#große-dateien-per-http-magic-u)
 - [Dateien](#dateien)
 - [Geprüft](#geprüft)
+- [Offen: Heatmap auf Flächen (Topographie)](#offen-heatmap-auf-flächen-topographie)
 
 ## Worum es geht
 
@@ -146,3 +147,29 @@ Für sehr große, einmalige Daten (Formen ab einigen MB, Filme) können die Pyth
 - Die Datagramme aus Octave hat Godot 4.7.1 angezeigt: drei Würfel, die einzeln nach ihrem Wert leuchten.
 - `send_glb.py` mit einem GLB aus Würfel, Kugel und Zylinder: drei Objekte, einzeln eingefärbt, richtig herum.
 - **Nicht geprüft:** `udpport` in echtem MATLAB (Octave hat es nicht), `siDemoN.m` als Ganzes, die Brille.
+
+## Offen: Heatmap auf Flächen (Topographie)
+
+Noch nicht umgesetzt (Stand 2026-12-11).
+
+**Anwendungsfall:** Wald- und Flächenbrände auf echtem Gelände.
+
+- **Simulation:** MATLAB rechnet die Ausbreitung eines Feuers über verschiedene Topographien (Hang, Tal, Wind) und zeigt sie auf dem Gelände im Raum.
+- **Messdaten:** einen realen Flächenbrand nachzeichnen, z. B. aus Daten in NRW. Geeignete offene Daten wären etwa Geländemodelle von OpenGeodata.NRW und Brandflächen oder Hitzepunkte aus Satellitendaten (Copernicus EMS, NASA FIRMS). Welche Daten genau, ist noch zu klären.
+
+**Problem:** `N3m` färbt immer ein ganzes Objekt mit einem Wert. Eine Topographie aus einem Stück (z. B. ein GLB aus Blender) wäre einfarbig. Eine Heatmap über die Fläche geht heute nicht.
+
+**Mögliche Wege:**
+
+| Weg | Wie | Aufwand | Eignet sich für |
+|---|---|---|---|
+| A. Kacheln | `send_glb.py --tiles 64x64` schneidet das Gelände in ein Raster, jede Kachel ist ein Objekt, `N3a` färbt sie | klein, nur Python, Godot bleibt unverändert | grobe Heatmap (bis 16 384 Kacheln), schneller Einstieg |
+| B. Wert pro Eckpunkt | jeder Eckpunkt bekommt einen eigenen Wert statt jedes Objekt | mittel (Godot und Format) | Simulation direkt auf dem Netz, z. B. FEM-Ergebnisse |
+| C. Bild auf die Fläche | MATLAB schickt eine Matrix `[ny nx]` wie bei `S2s0`, Godot legt sie über die UV-Koordinaten des GLB auf die Fläche (neuer Magic, z. B. Textur zu `N3m<k>`) | mittel (Godot, neuer Magic) | Rasterdaten über Gelände, beliebig fein, flüssig animierbar |
+
+**Empfehlung:** C für Brände. Brandsimulationen rechnen meist auf einem Raster (Zellularautomat, Ausbreitungsmodell), und auch Messdaten liegen als Raster vor. Die Matrix passt dann direkt auf das Gelände. A taugt als schneller erster Test.
+
+**Zu klären:**
+- Woher kommt das Gelände: GLB aus Blender, oder direkt ein Höhenraster aus MATLAB? Ein reines Höhenraster kann MATLAB heute schon als `S2s1` schicken, dann bestimmt der Wert aber Höhe und Farbe zugleich.
+- Hat das GLB UV-Koordinaten, die zum Raster der Daten passen? Sonst müsste die Zuordnung aus den Lagekoordinaten berechnet werden.
+- Welche Auflösung brauchen die Daten, und wie oft ändern sie sich (live oder als Zeitreihe)?
