@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Neuronen doppelt so groß (2026-12-11)
+- `send_neurons.py --zoom` (Standard 2): Faktor auf den eingepassten Maßstab, die Mitte der Zellkörper liegt in der Raummitte. Maßstab 7,1 statt 3,55 mm/µm, Zellkörper etwa 10 cm. 95 % der Punkte in der Box, lange Fortsätze ragen hinaus. `--zoom 1` ist der alte Stand.
+
 ### Synapsen wieder 12 mm (2026-12-11)
 - Kugelradius der Synapsen zurück auf 12 mm (25 mm war zu groß). Türkis und die Meldung in der Godot-Ausgabe bleiben. Der Radius steht im Magic `N3s` (dritter Wert im Typ-Header), `send_neurons.py --synapse-radius-mm`.
 

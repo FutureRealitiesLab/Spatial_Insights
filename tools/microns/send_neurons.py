@@ -40,18 +40,22 @@ import numpy as np
 from si_udp import AssetServer, Sender, lan_address, mesh_payload
 
 
-def to_room(verts_um: np.ndarray, box: list[float], scale: float, margin: float = 0.05, extra=()):
+def to_room(verts_um: np.ndarray, box: list[float], scale: float, margin: float = 0.05, extra=(),
+            zoom: float = 1.0, center_um=None):
     """MICrONS (x, y nach unten, z) -> Raum (x, y, z nach oben), in die Box eingepasst.
-    `extra`: weitere Punktmengen in um (z. B. Synapsen), mit derselben Abbildung."""
+    `extra`: weitere Punktmengen in um (z. B. Synapsen), mit derselben Abbildung.
+    `zoom`: Faktor auf den eingepassten Massstab (> 1: groesser, ragt ueber die Box hinaus).
+    `center_um`: dieser Punkt kommt in die Boxmitte (z. B. Mitte der Zellkoerper), sonst die
+    Mitte des Umrisses."""
     def turn(q):
         return np.stack([q[:, 0], q[:, 2], -q[:, 1]], axis=1).astype(np.float64)
     p = turn(verts_um)
     lo, hi = p.min(0), p.max(0)
     size = np.array([box[1] - box[0], box[3] - box[2], box[5] - box[4]])
     if scale <= 0:
-        scale = (1.0 - 2 * margin) * float(np.min(size / np.maximum(hi - lo, 1e-9)))
+        scale = (1.0 - 2 * margin) * float(np.min(size / np.maximum(hi - lo, 1e-9))) * zoom
     center_box = np.array([(box[0] + box[1]) / 2, (box[2] + box[3]) / 2, (box[4] + box[5]) / 2])
-    center = (lo + hi) / 2
+    center = (lo + hi) / 2 if center_um is None else turn(np.atleast_2d(center_um))[0]
     out = [((turn(q) - center) * scale + center_box).astype(np.float32) for q in extra]
     return ((p - center) * scale + center_box).astype(np.float32), scale, *out
 
@@ -86,6 +90,9 @@ def main() -> None:
     ap.add_argument("--box", type=float, nargs=6, default=[0, 8, 0, 4, 0, 3],
                     metavar=("XMIN", "XMAX", "YMIN", "YMAX", "ZMIN", "ZMAX"))
     ap.add_argument("--scale", type=float, default=0.0, help="Meter pro Mikrometer (0 = einpassen)")
+    ap.add_argument("--zoom", type=float, default=2.0,
+                    help="Faktor auf den eingepassten Massstab; die Mitte der Zellkoerper liegt in der "
+                         "Boxmitte, lange Fortsaetze ragen bei > 1 ueber die Box hinaus (1 = alles passt)")
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--activity", help=".npy [T x N]")
     src.add_argument("--test-signal", action="store_true")
@@ -124,7 +131,8 @@ def main() -> None:
         syn = np.load(args.synapses)
         if list(syn["nucleus"]) != list(d["nucleus"]):
             sys.exit(f"{args.synapses} passt nicht zu {args.npz} (andere Neuronen). Neu erzeugen.")
-    points, scale, *syn_pos = to_room(d["verts_um"], args.box, args.scale,
+    points, scale, *syn_pos = to_room(d["verts_um"], args.box, args.scale, zoom=args.zoom,
+                                     center_um=np.median(d["soma_um"], axis=0) if args.zoom != 1.0 else None,
                                      extra=[syn["pos_um"]] if syn is not None else [])
 
     if args.fps <= 0:
