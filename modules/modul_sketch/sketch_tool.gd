@@ -122,9 +122,9 @@ func _update_width_view() -> void:
 	position = _tip_base + _tip_dir * (width * 0.5 + TIP_GAP)
 	_label.position = Vector3(0.0, width * 0.5 + 0.035, 0.0)
 	var mm := roundi(width * 1000.0)
-	if mm != _shown_mm and _player != null and _player.has_method("set_hud_entry"):
+	if mm != _shown_mm and _player != null and _player.has_method("set_hud_field"):
 		_shown_mm = mm
-		_player.set_hud_entry("brush", "Brush %d mm  (stick left/right)" % mm)
+		_player.set_hud_field("brush", "%dmm" % mm)   # Feld BRUSH im Controller-Interface
 
 
 func _set_hover(id: int) -> void:

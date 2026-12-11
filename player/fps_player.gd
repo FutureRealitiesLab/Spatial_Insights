@@ -15,6 +15,7 @@ const SEND_RATE: float    = 0.05
 @onready var head: Node3D   = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 
+const SitusSettings := preload("res://addons/situs_core/core/situs_settings.gd")
 const JumpBoost := preload("res://addons/situs_core/player/jump_boost.gd")
 
 var _send_timer: float = 0.0
@@ -49,7 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_SPACE:
 			_boost.start()
 		if event.keycode == KEY_Q or event.keycode == KEY_E:
-			if not SceneManager.standalone_mode:
+			if not SceneManager.standalone_mode and SitusSettings.get_standalone_enabled():
 				SceneManager.activate_standalone()
 			if event.keycode == KEY_E:
 				SceneManager.advance_scene()
