@@ -148,6 +148,7 @@ static func build_synapses(layer: Dictionary, info: Dictionary, payload: PackedB
 	layer.neuron_mat = mat
 	layer.mats.append(mat)
 	layer.neurons = int(info.dims[1])
+	print("[Neuronen] %d Synapsen als Kugeln, Radius %d mm" % [count, int(info.dims[2])])
 	return true
 
 

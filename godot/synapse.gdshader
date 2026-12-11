@@ -5,7 +5,7 @@ render_mode unshaded, cull_back;
 
 #include "res://colormap.gdshaderinc"
 #include "res://neuron_activity.gdshaderinc"
-uniform vec3 base_color : source_color = vec3(0.85, 0.9, 1.0);
+uniform vec3 base_color : source_color = vec3(0.45, 1.0, 0.95);   // tuerkis, hebt sich vom Grau der Zellen ab
 uniform float grow = 1.2;
 
 varying float activity;
