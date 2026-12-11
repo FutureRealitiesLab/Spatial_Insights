@@ -28,6 +28,7 @@ Scans durch; Spalte = unit_id - (Zellen der Ebenen davor) - 1.
 import argparse
 import json
 import sys
+import time
 
 import numpy as np
 
@@ -138,9 +139,22 @@ def traces(args) -> None:
           f"x {len(order)} Neuronen, {fps:.2f} Hz", file=sys.stderr)
 
 
+_VIDEO = {}
+
+
+def _read_frames(job):
+    """Ein Block Filmbilder (laeuft in einem eigenen Prozess, Datei bleibt je Prozess offen)."""
+    import h5py
+    import remfile
+    url, name, first, last, step = job
+    if _VIDEO.get("url") != url:
+        _VIDEO["url"] = url
+        _VIDEO["data"] = h5py.File(remfile.File(url), "r")[f"acquisition/{name}/data"]
+    return _VIDEO["data"][first:last + 1:step, :, :, 0]
+
+
 def video(args) -> None:
     """Den Film, den die Maus sah, im Zeitfenster von traces.json als Theora (.ogv) speichern."""
-    from concurrent.futures import ThreadPoolExecutor
     import h5py
     import imageio_ffmpeg
     import remfile
@@ -158,17 +172,22 @@ def video(args) -> None:
     h, w = shape[1], shape[2]
     print(f"Lese {len(idx)} Filmbilder ({src_fps:.0f} Hz, jedes {step}.) aus {path} ...", file=sys.stderr)
 
-    parts = np.array_split(idx, args.threads)
-
-    def read(part):
-        if len(part) == 0:
-            return np.zeros((0, h, w), np.uint8)
-        g = h5py.File(remfile.File(url), "r")   # eigene Verbindung je Thread
-        d = g[f"acquisition/{name}/data"]
-        return d[int(part[0]):int(part[-1]) + 1:step, :, :, 0]
-
-    with ThreadPoolExecutor(args.threads) as pool:
-        frames = np.concatenate(list(pool.map(read, parts)))
+    # Bloecke von 200 Bildern, verteilt auf mehrere Prozesse (h5py laesst in einem Prozess nur
+    # einen Zugriff gleichzeitig zu, Threads helfen daher nicht).
+    from concurrent.futures import ProcessPoolExecutor
+    blocks = [(url, name, int(idx[i]), int(idx[min(i + 200, len(idx)) - 1]), step)
+              for i in range(0, len(idx), 200)]
+    t0 = time.time()
+    parts = []
+    with ProcessPoolExecutor(args.processes) as pool:
+        for part in pool.map(_read_frames, blocks):
+            parts.append(part)
+            got = sum(len(p) for p in parts)
+            rate = got / max(time.time() - t0, 1e-3)
+            print(f"\r  {got} / {len(idx)} Bilder, noch etwa {(len(idx) - got) / rate / 60:.1f} min   ",
+                  end="", file=sys.stderr, flush=True)
+    frames = np.concatenate(parts)
+    print(file=sys.stderr)
     out_fps = src_fps / step
     # Theora mit Schluesselbild jede Sekunde (schnelles Springen beim Abspielen).
     writer = imageio_ffmpeg.write_frames(args.out, (w, h), pix_fmt_in="gray", fps=out_fps,
@@ -206,7 +225,7 @@ def main() -> None:
     v.add_argument("--meta", default="traces.json", help="Zeitfenster aus dem traces-Schritt")
     v.add_argument("--fps", type=float, default=30.0, help="Bilder pro Sekunde (Quelle: 60)")
     v.add_argument("--quality", type=int, default=4, help="Theora-Qualitaet 0..10 (4: 10 min etwa 16 MB)")
-    v.add_argument("--threads", type=int, default=6)
+    v.add_argument("--processes", type=int, default=8, help="parallele Prozesse (je eine Verbindung)")
     v.add_argument("--out", default="stimulus.ogv")
     args = ap.parse_args()
     {"select": select, "traces": traces, "video": video}[args.cmd](args)

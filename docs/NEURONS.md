@@ -1,6 +1,19 @@
 # Neuronen: MICrONS-Daten im Raum (Prototyp)
 
-Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MICrONS-Datensatz (1 mm³ Maus-Sehrinde, Elektronenmikroskopie und Calcium-Messungen) in Spatial Insights kommen und wie ihre Aktivität abgespielt wird. Stand 2026-12-10: Meshes, Darstellung und gemessene Calcium-Aktivität funktionieren am PC, auf der Brille ist es noch nicht getestet.
+Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MICrONS-Datensatz (1 mm³ Maus-Sehrinde, Elektronenmikroskopie und Calcium-Messungen) in Spatial Insights kommen und wie ihre Aktivität abgespielt wird. Stand 2026-12-11: Meshes, gemessene Calcium-Aktivität und Film funktionieren am PC, auf der Brille ist es noch nicht getestet.
+
+> [!TIP]
+> **Einfach erklärt**
+>
+> **Der Datensatz.** Das Gehirn besteht aus Nervenzellen, die über hauchdünne Fortsätze miteinander verbunden sind. Forschende (MICrONS-Konsortium: Allen Institute, Baylor College of Medicine, Princeton) haben ein Stück Gehirn einer Maus untersucht, so groß wie ein Sandkorn: 1 mm³ aus dem Teil, der für das Sehen zuständig ist.
+>
+> 1. **Zuschauen, wer aktiv ist:** Zuerst sah die Maus Filme, während ein spezielles Mikroskop filmte, welche Zellen gerade arbeiten. Aktive Zellen leuchten dabei kurz auf (Calcium-Messung). So kennt man für Zehntausende Zellen, wann sie aktiv waren.
+> 2. **Die Form vermessen:** Danach wurde dasselbe Stück in über 20 000 hauchdünne Scheiben geschnitten und jede mit einem Elektronenmikroskop fotografiert, so fein, dass ein Bildpunkt 4 Nanometer misst. Ein Computer hat daraus jede Zelle in 3D nachgezeichnet: rund 200 000 Zellen, davon etwa 80 000 Nervenzellen, und über 500 Millionen Kontaktstellen (Synapsen).
+> 3. **Beides verbinden:** Für viele Zellen weiß man, welche leuchtende Zelle aus Schritt 1 welche 3D-Form aus Schritt 2 ist.
+>
+> **Warum er sich anbietet.** Es sind echte Messungen, kein Modell. Man hat für dieselben Zellen **Form und Aktivität**, dazu den Film, den die Maus sah. Alles ist frei verfügbar (CC BY 4.0) und gut dokumentiert (Nature, 2025). Und die Formen sind schön: Sie zeigen, wie dicht und verzweigt Gehirngewebe wirklich ist.
+>
+> **Wie wir es zeigen.** Wir wählen 40 Nervenzellen, für die Form und Aktivität bekannt sind, und holen ihre 3D-Formen. Zwei davon zeigen wir sehr fein, die anderen etwas gröber, damit die Brille flüssig bleibt. Im Raum stehen die Zellen etwa 3 m groß: Ein Zellkörper ist so groß wie ein Tennisball, und man kann zwischen den Fortsätzen umhergehen. Dann spielen wir 10 Minuten der echten Messung ab: Jede Zelle leuchtet auf, wenn sie damals aktiv war. Dahinter läuft auf einer Leinwand der Film, den die Maus in genau diesem Moment sah. Der Server gibt die Zeit vor, alle Brillen sehen dasselbe im selben Augenblick.
 
 ![40 koregistrierte Neuronen mit gemessener Aktivität, Blick aus der Nähe](img/neurons_calcium_near.png)
 
@@ -16,6 +29,7 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 
 ## Inhalt
 
+- [Inspiration](#inspiration)
 - [Idee](#idee)
 - [Ablauf](#ablauf)
 - [Magics N3m, N3a und N2v](#magics-n3m-n3a-und-n2v)
@@ -25,6 +39,16 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 - [Datenzugang](#datenzugang)
 - [Calcium-Daten im Detail](#calcium-daten-im-detail)
 - [Offen](#offen)
+
+## Inspiration
+
+Angeregt durch die Animationen von [neuro3dmodels](https://www.instagram.com/neuro3dmodels) (Instagram) und deren [Beitrag auf Reddit](https://www.reddit.com/r/visualization/comments/1yholfv/i_rendered_different_types_of_real_neurons_from/) ("I rendered different types of real neurons from ..."). Dort werden echte, digital rekonstruierte Neuronen aus MICrONS (und Purkinje- und Körnerzellen aus Park et al. 2023) als Animation gezeigt.
+
+Aus dem Beitrag zur Größenordnung: Schon ein kleiner Ausschnitt von MICrONS musste für eine Animation in x und y um den Faktor 32 und in z um den Faktor 20 verkleinert werden. Zu den Rohbildern kommt dieselbe Datenmenge an Segmentierung, und jede rekonstruierte Zelle hat Millionen Dreiecke, bei Zehntausenden Zellen. Ein menschliches Gehirn hat über 1000 cm³, sechs Größenordnungen mehr. Francis Crick hielt es einmal für unmöglich, "the exact wiring diagram for a cubic millimetre of brain tissue and the way all its neurons are firing" zu kennen. Genau das liefert MICrONS. Für Spatial Insights heißt das: wenige Zellen auswählen und vereinfachen (Hero-Neuronen fein, die übrigen gröber).
+
+Wir nutzen nur die öffentlichen MICrONS-Daten selbst, keine Animationen oder Modelle von neuro3dmodels (deren Videos stehen unter CC BY-NC-SA 4.0).
+
+Quellen: The MICrONS Consortium, Nature 2025, [doi.org/10.1038/s41586-025-08790-w](https://doi.org/10.1038/s41586-025-08790-w), Daten unter CC BY 4.0, [microns-explorer.org](https://www.microns-explorer.org). Park, C., et al. (2023): A cerebellar disinhibitory circuit supports synaptic plasticity. bioRxiv.
 
 ## Idee
 
@@ -109,11 +133,13 @@ venv/bin/python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neuron
 venv/bin/python fetch_calcium.py traces --npz neurons.npz --start-min 10 --minutes 10
 # 4. der Film, den die Maus sah, im selben Fenster (Theora, 30 Hz, etwa 16 MB fuer 10 min, ca. 4 min)
 venv/bin/python fetch_calcium.py video
-# 5. senden (fps steht in traces.json); --screen-box legt die Leinwand fest
-venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --video stimulus.ogv --address 192.168.x.y
+# 5. senden (fps kommt aus traces.json); --screen-box legt die Leinwand fest
+venv/bin/python send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv --address 192.168.x.y
 ```
 
-**Unter Windows** (Eingabeaufforderung, jede Zeile einzeln mit Enter):
+**Unter Windows am einfachsten: `start_neurons.bat`** (Doppelklick oder in der Eingabeaufforderung). Es legt die Python-Umgebung an, installiert die Pakete und führt jeden Schritt nur aus, wenn sein Ergebnis noch fehlt. Danach sendet es. Beim zweiten Start geht es also sofort ans Senden. Zum Neuerstellen die jeweilige Datei löschen (`nuclei.txt`, `neurons.npz`, `traces.npy`, `stimulus.ogv`). Weitere Angaben gehen an `send_neurons.py`, z. B. `start_neurons.bat --address 192.168.50.185`. Unter Linux und macOS: `start_neurons.sh`.
+
+Einzeln von Hand (Eingabeaufforderung, jede Zeile einzeln mit Enter):
 
 ```bat
 cd tools\microns
@@ -123,12 +149,13 @@ venv\Scripts\python fetch_calcium.py select --session 9 --scan 3 --count 40 --to
 venv\Scripts\python fetch_meshes.py --nuclei-file nuclei.txt --heroes 2 --out neurons.npz
 venv\Scripts\python fetch_calcium.py traces --npz neurons.npz
 venv\Scripts\python fetch_calcium.py video
-venv\Scripts\python send_neurons.py neurons.npz --activity traces.npy --fps 8.61 --video stimulus.ogv
+venv\Scripts\python send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv
 ```
 
 - **CAVE-Token:** Für `select` nötig, mit `--token` übergeben oder einmal speichern (dann ohne `--token`): `venv\Scripts\python -c "from caveclient import CAVEclient; CAVEclient('minnie65_public').auth.save_token(token='DEIN_TOKEN')"`. Den Token gibt es unter `https://global.daf-apis.com/auth/api/v1/create_token`, einmal die Nutzungsbedingungen unter `https://global.daf-apis.com/sticky_auth/api/v1/tos/2/accept` akzeptieren.
 - **Godot vorher starten:** F5 und *SERVER* (oder `simulation_scene.tscn` mit F6, Direktmodus). Es gibt keine eigene Neuronen-Szene: Die Neuronen erscheinen in der Simulationsszene, sobald `send_neurons.py` sendet. Ohne `--address` geht es an `127.0.0.1` (Godot auf demselben Rechner).
-- **Laufzeit:** Meshes etwa 15 s, Kurven etwa 20 s, Film etwa 4 min. Die Dateien bleiben liegen, beim nächsten Mal reicht `send_neurons.py`. Es sendet alle 10 s erneut, beenden mit Strg+C.
+- **Laufzeit:** Meshes etwa 15 s, Kurven etwa 20 s, Film etwa 1 bis 5 min (8 parallele Prozesse, mit Fortschrittsanzeige; hängt von der Verbindung in die USA ab). Die Dateien bleiben liegen, beim nächsten Mal reicht `send_neurons.py`. Es sendet alle 10 s erneut, beenden mit Strg+C.
+- **Auf einem anderen Rechner ohne Download:** die fünf Dateien `neurons.npz`, `traces.npy`, `traces.json`, `nuclei.txt` und `stimulus.ogv` (zusammen etwa 40 MB) in dessen `tools\microns` kopieren, z. B. über die HTW-Cloud. `start_neurons.bat` überspringt dann alle Schritte, braucht keinen Token und installiert nur `numpy`.
 
 **Ohne CAVE-Token** (nur Form, Testsignal):
 

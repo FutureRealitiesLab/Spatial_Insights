@@ -4,6 +4,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Startskript, schnellerer Film, Doku (2026-12-11)
+- `tools/microns/start_neurons.bat` (Windows) und `start_neurons.sh`: Umgebung anlegen, jeden Schritt nur bei fehlendem Ergebnis, dann senden. Mit vorhandenen Dateien (z. B. von einem anderen Rechner kopiert) kein Download und kein Token nötig. `.bat` ungetestet (kein Windows zur Hand), `.sh` getestet.
+- `fetch_calcium.py video`: 8 Prozesse statt Threads (h5py erlaubt pro Prozess nur einen Zugriff), Fortschrittsanzeige. Hier 68 s statt 4,5 min, dekodierte Bilder identisch.
+- `send_neurons.py`: Bildrate aus `traces.json`, `--fps` nicht mehr nötig. `venv/` in `.gitignore`.
+- `docs/NEURONS.md`: "Einfach erklärt" (Datensatz, warum er sich anbietet, wie wir ihn zeigen), Inspiration (neuro3dmodels), Startskript und Datenpaket.
+
 ### Große Dateien per HTTP mit Cache (2026-12-11, noch keine APK)
 - **Neuer Magic `U...`** (Verweis): `send_neurons.py` startet einen HTTP-Server (Port 8765) und sendet für Mesh und Film nur kurze Verweise mit URL und sha256. `asset_loader.gd` (Kind von `scene_view.gd`) lädt per `HTTPRequest`, prüft die Prüfsumme, legt die Datei in `user://asset_cache` ab und zeigt sie wie ein normales Frame. Zweiter Start, Neustart oder Late Join: aus dem Cache, ohne Download. Fehler: neuer Versuch alle 5 s.
 - Getestet mit Server und Client ohne Grafik auf einem Rechner (beide geladen, zweiter Lauf aus dem Cache) und mit Darstellung (Mesh, Film, Aktivität als Ebenen). Auf Brillen ungetestet (Firewall, LAN-Adresse, HTTP unter Android).

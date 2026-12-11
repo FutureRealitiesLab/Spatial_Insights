@@ -30,6 +30,8 @@ laufen bleiben, solange Brillen laden.
 """
 
 import argparse
+import json
+import os
 import sys
 import time
 
@@ -87,7 +89,9 @@ def main() -> None:
     ap.add_argument("--screen-box", type=float, nargs=6, default=[2.4, 5.6, 3.9, 3.95, 1.0, 2.8],
                     metavar=("XMIN", "XMAX", "YMIN", "YMAX", "ZMIN", "ZMAX"),
                     help="Leinwand: x und z spannen das Bild auf, y ist die Lage")
-    ap.add_argument("--fps", type=float, default=6.3, help="Zeitschritte pro Sekunde der Aktivitaet")
+    ap.add_argument("--fps", type=float, default=0.0,
+                    help="Zeitschritte pro Sekunde der Aktivitaet (Standard: aus traces.json neben "
+                         "--activity, sonst 6.3)")
     ap.add_argument("--seconds", type=float, default=120.0, help="Laenge des Testsignals")
     ap.add_argument("--transfer", choices=["http", "udp"], default="http",
                     help="Mesh und Film: http (Empfaenger laden selbst, mit Cache) oder udp (alt)")
@@ -110,6 +114,9 @@ def main() -> None:
     faces += np.repeat(offsets, d["face_count"])[:, None]
     points, scale = to_room(d["verts_um"], args.box, args.scale)
 
+    if args.fps <= 0:
+        meta = os.path.splitext(args.activity or "")[0] + ".json"
+        args.fps = float(json.load(open(meta, encoding="utf-8"))["fps"]) if os.path.exists(meta) else 6.3
     if args.activity:
         traces = np.load(args.activity).astype(np.float32)
         if traces.ndim != 2 or traces.shape[1] != n:
@@ -134,7 +141,7 @@ def main() -> None:
             print("Achtung: keine LAN-Adresse gefunden, Brillen erreichen 127.0.0.1 nicht. --http-host setzen.",
                   file=sys.stderr)
     print(f"{n} Neuronen, {len(points)} Punkte, {len(faces)} Dreiecke, Massstab {scale * 1000:.2f} mm/um, "
-          f"Aktivitaet {values.shape[0]} Schritte bei {args.fps} Hz", file=sys.stderr)
+          f"Aktivitaet {values.shape[0]} Schritte bei {args.fps:.2f} Hz", file=sys.stderr)
     try:
         loop(snd, assets, args, points, d["normals"], neuron, faces, n, values, video)
     except KeyboardInterrupt:
