@@ -4,6 +4,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Startskript: Token abfragen, Synapsen optional (2026-12-11)
+- `fetch_calcium.py token`: findet einen gespeicherten CAVE-Token, sonst fragt es danach und speichert ihn. `start_neurons.bat`/`.sh` rufen das auf, wenn Auswahl oder Synapsen fehlen. Ohne Token läuft alles ohne Synapsen weiter, statt abzubrechen. `.sh` mit allen drei Fällen getestet, `.bat` ungetestet.
+- Synapsen besser sichtbar: Radius 25 mm, türkis, Meldung in der Godot-Ausgabe.
+
 ### Synapsen, MATLAB-Funktionen, GLB senden (2026-12-11, noch keine APK)
 - **Neuer Magic `N3s<k>`:** Kugeln, die mit der Aktivität eines Objekts leuchten und wachsen (`synapse.gdshader`, `MultiMesh`, ein Zeichenaufruf). `fetch_calcium.py synapses` holt die Synapsen zwischen den gewählten Neuronen (CAVE, v1300): 27 zwischen 40 Neuronen, 234 Selbstverbindungen verworfen. `send_neurons.py --synapses`, im Startskript als Schritt 7.
 - Gemeinsame Shader-Funktion `neuron_activity.gdshaderinc` für Neuronen und Synapsen.

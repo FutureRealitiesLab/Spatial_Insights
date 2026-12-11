@@ -4,7 +4,8 @@ rem Jeder Schritt laeuft nur, wenn sein Ergebnis noch fehlt. Zum Neuerstellen di
 rem   nuclei.txt (Auswahl), neurons.npz (Meshes), traces.npy (Kurven), stimulus.ogv (Film),
 rem   synapses.npz (Synapsen).
 rem Weitere Angaben gehen an send_neurons.py, z. B.:  start_neurons.bat --address 192.168.50.185
-rem CAVE-Token (nur fuer die Auswahl): einmal speichern oder vorher  set CAVE_TOKEN=...
+rem CAVE-Token (nur fuer Auswahl und Synapsen): wird beim ersten Mal abgefragt und gespeichert,
+rem oder vorher  set CAVE_TOKEN=...
 setlocal
 cd /d "%~dp0"
 
@@ -28,13 +29,25 @@ if %NEED_FETCH%==1 (
   %PY% -m pip install --quiet --disable-pip-version-check numpy || goto :fehler
 )
 
+rem CAVE-Token nur, wenn Auswahl oder Synapsen fehlen.
+set HAVE_TOKEN=1
+set NEED_TOKEN=0
+if not exist nuclei.txt set NEED_TOKEN=1
+if not exist synapses.npz set NEED_TOKEN=1
+set TOKEN_ARG=
+if defined CAVE_TOKEN set TOKEN_ARG=--token %CAVE_TOKEN%
+if %NEED_TOKEN%==1 (
+  %PY% fetch_calcium.py token %TOKEN_ARG%
+  if errorlevel 1 set HAVE_TOKEN=0
+)
+
 if not exist nuclei.txt (
-  echo [3/7] Neuronen auswaehlen, CAVE-Token noetig ...
-  if defined CAVE_TOKEN (
-    %PY% fetch_calcium.py select --session 9 --scan 3 --count 40 --token %CAVE_TOKEN% || goto :fehler
-  ) else (
-    %PY% fetch_calcium.py select --session 9 --scan 3 --count 40 || goto :fehler
+  if %HAVE_TOKEN%==0 (
+    echo Ohne CAVE-Token keine Auswahl moeglich. Alternativ die Dateien von einem anderen Rechner kopieren.
+    goto :fehler
   )
+  echo [3/7] Neuronen auswaehlen ...
+  %PY% fetch_calcium.py select --session 9 --scan 3 --count 40 || goto :fehler
 )
 if not exist neurons.npz (
   echo [4/7] Meshes holen, etwa 15 s ...
@@ -49,16 +62,18 @@ if not exist stimulus.ogv (
   %PY% fetch_calcium.py video || goto :fehler
 )
 if not exist synapses.npz (
-  echo [7/7] Synapsen holen, CAVE-Token noetig ...
-  if defined CAVE_TOKEN (
-    %PY% fetch_calcium.py synapses --token %CAVE_TOKEN% || goto :fehler
+  if %HAVE_TOKEN%==1 (
+    echo [7/7] Synapsen holen ...
+    %PY% fetch_calcium.py synapses || echo Achtung: Synapsen nicht geholt, weiter ohne.
   ) else (
-    %PY% fetch_calcium.py synapses || goto :fehler
+    echo [7/7] Synapsen uebersprungen, kein CAVE-Token.
   )
 )
 
+set SYN=
+if exist synapses.npz set SYN=--synapses synapses.npz
 echo Senden ... Godot muss laufen (F5, SERVER). Beenden mit Strg+C.
-%PY% send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv --synapses synapses.npz %*
+%PY% send_neurons.py neurons.npz --activity traces.npy --video stimulus.ogv %SYN% %*
 goto :eof
 
 :fehler

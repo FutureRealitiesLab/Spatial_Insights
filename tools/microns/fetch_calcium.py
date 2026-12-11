@@ -143,6 +143,31 @@ def traces(args) -> None:
 _VIDEO = {}
 
 
+def token(args) -> None:
+    """CAVE-Token sicherstellen: --token speichern, sonst gespeicherten nehmen, sonst fragen.
+    Exit-Code 0 = Token vorhanden, 1 = keiner (leer gelassen)."""
+    from caveclient import CAVEclient
+    client = CAVEclient(server_address="https://global.daf-apis.com")
+    value = args.token.strip()
+    if not value and client.auth.token:
+        print("CAVE-Token gefunden.", file=sys.stderr)
+        return
+    if not value:
+        print("\nFuer die Auswahl der Neuronen und die Synapsen braucht es einmalig einen CAVE-Token:\n"
+              "  1. https://global.daf-apis.com/auth/api/v1/create_token  (mit Google anmelden)\n"
+              "  2. einmal die Nutzungsbedingungen akzeptieren:\n"
+              "     https://global.daf-apis.com/sticky_auth/api/v1/tos/2/accept\n", file=sys.stderr)
+        try:
+            value = input("Token eingeben (leer = ohne): ").strip()
+        except EOFError:
+            value = ""
+    if not value:
+        print("Kein Token, Schritte mit CAVE werden uebersprungen.", file=sys.stderr)
+        sys.exit(1)
+    client.auth.save_token(token=value, overwrite=True)
+    print("Token gespeichert, beim naechsten Mal nicht mehr noetig.", file=sys.stderr)
+
+
 def synapses(args) -> None:
     """Synapsen zwischen den Neuronen von neurons.npz (CAVE, Datenstand v1300 wie die Meshes)."""
     from caveclient import CAVEclient
@@ -257,8 +282,10 @@ def main() -> None:
     y.add_argument("--version", type=int, default=1300, help="Datenstand, passend zu den Meshes (v1300)")
     y.add_argument("--token", default="", help="CAVE-Token (sonst gespeicherter Token)")
     y.add_argument("--out", default="synapses.npz")
+    k = sub.add_parser("token", help="CAVE-Token pruefen, sonst abfragen und speichern")
+    k.add_argument("--token", default="", help="diesen Token speichern")
     args = ap.parse_args()
-    {"select": select, "traces": traces, "video": video, "synapses": synapses}[args.cmd](args)
+    {"select": select, "traces": traces, "video": video, "synapses": synapses, "token": token}[args.cmd](args)
 
 
 if __name__ == "__main__":
