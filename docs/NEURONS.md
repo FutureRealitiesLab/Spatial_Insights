@@ -73,6 +73,7 @@ Gemeinsamer Header wie bei allen Magics (44 Byte, siehe [MATLAB.md](MATLAB.md#pa
 | `N2v<k>` | uint32 Bytes, uint32 Breite, uint32 Höhe | Ogg-Theora-Datei (`.ogv`). Die Spatial Box ist die Leinwand: x und z spannen das Bild auf, y ist die Lage (Blick in Richtung +y, x nach rechts, z nach oben). Zeit 0 des Films = Schritt 0 von `N3a<k>` |
 
 - Mesh, Aktivität und Film mit gleicher Ziffer `k` gehören zusammen, die Reihenfolge der Ankunft ist egal.
+- **Verweis per HTTP** (`U<t><d><k>`, z. B. `UNm0` für `N3m0`, `UNv0` für `N2v0`): Typ-Header uint32 Länge, Nutzdaten JSON `{"magic", "url", "sha256", "size", "dims", "fps"}`. Die Box des Verweises gilt für das Ziel. `asset_loader.gd` lädt die Datei (oder nimmt sie aus dem Cache), prüft die Prüfsumme und gibt sie wie ein normales Frame an `scene_view.gd`. Bei Fehlern versucht es alle 5 s erneut. Das Prinzip ist nicht an Neuronen gebunden und taugt für jede große, einmalige Datei.
 - Film: Godot spielt Theora nur aus Dateien, die Brille legt ihn unter `user://neuron_video_<k>.ogv` ab. Ein unsichtbarer `VideoStreamPlayer` liefert die Textur der Leinwand. Weicht der Film beim Abspielen mehr als 0,3 s von der Abspielzeit ab, springt er (angehalten: genau auf das Bild). Er läuft in derselben Schleife wie die Zeitreihe. Gemessen am 2026-12-10: 0,1 s Abweichung beim Abspielen, angehalten genau.
 - `T = 1` ist ein Live-Wert und wird sofort gezeigt. `T > 1` ist eine Zeitreihe, die abgespielt wird.
 - Grenzen: `N` bis 16384, `T * N` bis 16384² (lange Zeitreihen liegen in Blöcken nebeneinander in einer Textur).
@@ -150,9 +151,10 @@ venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 6.3 --ad
 | `send_neurons.py` | Lage im Raum, Normierung der Aktivität (je Neuron 1. bis 99,5. Perzentil), Testsignal, Senden mit Wiederholung |
 | `si_udp.py` | Python-Sender des Protokolls (bisher nur `N3m`, `N3a`) |
 
-- **Große Frames über UDP:** Mesh und Film haben je 10 bis 25 MB. Godot liest den UDP-Socket nur einmal pro Bild, der Empfangspuffer des Betriebssystems fasst aber nur wenige Pakete à 65 KB (Linux-Standard 208 KB). Kommt mehr an, gehen Pakete verloren. `send_neurons.py` sendet deshalb gebremst (`--pace`, Standard 10 ms je Paket, etwa 6,5 MB/s, reicht für einen Server mit 60 Bildern pro Sekunde) und alle 10 s erneut (`--repeat`, Strg+C beendet). Godot füllt bei gleicher Frame-Nummer nur die Lücken auf. Brillen im Direktmodus, die später starten, bekommen die Daten so auch. Gemessen in Software-Rendering mit 8 Bildern pro Sekunde: mit `--pace 0.05` nach etwa 60 s alles da.
+- **Große Dateien per HTTP (Standard):** Mesh und Film haben je 15 bis 25 MB. `send_neurons.py` startet dafür einen kleinen HTTP-Server (Port 8765) und schickt über UDP nur kurze Verweise (Magic `U`, siehe unten). Server und Brillen laden die Dateien selbst und legen sie nach Prüfsumme im Cache ab (`user://asset_cache`, die 12 neuesten bleiben). Beim nächsten Start, nach einem Neustart der Brille oder beim späten Beitreten wird nichts mehr geladen, solange sich die Daten nicht ändern. Voraussetzungen: Die Brillen erreichen den Python-Rechner im LAN, und dessen Firewall erlaubt TCP 8765 eingehend (Windows fragt beim ersten Start, "Private Netzwerke" erlauben). Die Adresse findet das Skript selbst, sonst `--http-host`. Das Skript muss laufen, solange Brillen laden. Es wiederholt alle 10 s die Verweise und die Aktivität (`--repeat`, Strg+C beendet).
+- **Alter Weg per UDP** (`--transfer udp`): Godot liest den UDP-Socket nur einmal pro Bild, der Empfangspuffer des Betriebssystems fasst nur wenige Pakete à 65 KB. Darum sendet das Skript dann gebremst (`--pace`, 10 ms je Paket), und Wiederholungen füllen Lücken. Hintergrund: [UDP_EMPFANG.md](UDP_EMPFANG.md).
 - **Testsignal:** zufällige, Calcium-artige Ausschläge (schneller Anstieg, Abklingen etwa 1 s, gelegentlich Gruppen). Nur zum Prüfen der Darstellung. Die Ausgabe warnt jedes Mal.
-- **Erzeugte Dateien** (`*.npz`, `*.npy`, `*.csv`) sind nicht im Repo.
+- **Erzeugte Dateien** (`*.npz`, `*.npy`, `*.csv`, `*.ogv`, `venv/`) sind nicht im Repo.
 
 ## Detail und Leistung
 

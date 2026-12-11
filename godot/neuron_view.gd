@@ -202,17 +202,16 @@ static func sync_video(layer: Dictionary, playback: Dictionary, local_start_ms: 
 
 ## Abspielposition in Sekunden (ohne Schleife) aus dem Abspielzustand.
 static func seconds_at(playback: Dictionary, local_start_ms: float) -> float:
-	var anchor: float = float(playback.get("anchor_ms", 0.0))
+	# Ohne Anker (kein Server, der den Zustand vorgibt) ab `local_start_ms` abspielen.
+	var anchor: float = float(playback.get("anchor_ms", local_start_ms))
 	var pos: float = float(playback.get("pos", 0.0))
-	if anchor <= 0.0:
-		anchor = local_start_ms
 	if bool(playback.get("playing", true)):
 		pos += (SimulationRelay.server_time_ms() - anchor) / 1000.0 * float(playback.get("speed", 1.0))
 	return pos
 
 
 ## Aktueller Zeitschritt (mit Nachkomma) aus dem Abspielzustand.
-## playback = {anchor_ms (Serverzeit in ms, SimulationRelay.server_time_ms()), pos (s), speed, playing}; anchor_ms = 0 heisst
+## playback = {anchor_ms (Serverzeit in ms, SimulationRelay.server_time_ms()), pos (s), speed, playing}; fehlt anchor_ms, heisst das
 ## lokal ab `local_start_ms` abspielen (z. B. ohne Server).
 static func frame_at(playback: Dictionary, act: Dictionary, local_start_ms: float) -> float:
 	if act.steps <= 1 or act.fps <= 0.0:

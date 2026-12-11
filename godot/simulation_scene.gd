@@ -130,8 +130,8 @@ func _set_playback(playing: bool, seek_s: float) -> void:
 	var p := _playback()
 	var now_ms := SimulationRelay.server_time_ms()
 	var pos: float = float(p.get("pos", 0.0))
-	var anchor: float = float(p.get("anchor_ms", 0.0))
-	if bool(p.get("playing", true)) and anchor > 0.0:
+	if bool(p.get("playing", true)) and p.has("anchor_ms"):
+		var anchor: float = float(p.anchor_ms)
 		pos += (now_ms - anchor) / 1000.0 * float(p.get("speed", 1.0))
 	SimulationRelay.set_view_setting("playback", {"anchor_ms": now_ms, "pos": maxf(0.0, pos + seek_s),
 			"speed": float(p.get("speed", 1.0)), "playing": playing})

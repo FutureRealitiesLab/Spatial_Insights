@@ -13,6 +13,7 @@ extends Node
 ##   P:   float32-Bytes [N nCoords], Positionen absolut in den Einheiten der Box
 ##   C:   bitgepackte Zustaende (info.bits Bit pro Zelle), der Shader entpackt
 ##   N:   Neuronen, N3m Meshes, N3a Aktivitaet (Format in neuron_view.gd)
+##   U:   Verweis auf ein grosses Frame, das per HTTP geladen wird (JSON, asset_loader.gd)
 ## info.box = [xmin xmax ymin ymax zmin zmax] gibt den Simulationsraum an.
 
 signal frame_received(magic: String, info: Dictionary, payload: PackedByteArray)
@@ -219,6 +220,8 @@ func _header_size(magic: String) -> int:
 			return 57   # 44 + 13 (3x uint32 + 1x uint8)
 		"N":
 			return 56   # 44 + 12 (3x uint32 bzw. 2x uint32 + float32)
+		"U":
+			return 48   # 44 + 4 (uint32 Laenge des JSON)
 	return 0
 
 
@@ -232,6 +235,12 @@ func _read_header(pkt: PackedByteArray, magic: String) -> Dictionary:
 			return header_cellular(pkt)
 		"N":
 			return header_neuron(pkt, magic)
+		"U":
+			var size := pkt.decode_u32(BASE_HEADER)
+			if size < 2 or size > 65536:
+				return {}
+			return {"dims": [size], "vspan": [], "nostates": 0, "box": _read_box(pkt),
+					"required_bytes": size}
 	return {}
 
 

@@ -20,9 +20,13 @@ fuellen die Box, ohne Verzerrung. --scale setzt stattdessen Meter pro Mikrometer
 Beispiel:
   python send_neurons.py neurons.npz --test-signal --address 127.0.0.1
 
-UDP verliert bei grossen Frames (Mesh und Film haben je 10 bis 25 MB) Pakete, wenn der
-Empfaenger zu langsam liest. Darum sendet das Skript gebremst (--pace) und alle --repeat
-Sekunden erneut; Godot fuellt nur die Luecken auf und verwirft vollstaendige Frames.
+Mesh und Film (je 10 bis 25 MB) gehen standardmaessig per HTTP: Das Skript startet einen
+kleinen HTTP-Server (Port 8765) und schickt ueber UDP nur kurze Verweise. Server und Brillen
+laden die Dateien selbst und behalten sie im Cache (user://asset_cache), beim naechsten Start
+wird nichts mehr geladen. Die Firewall dieses Rechners muss TCP 8765 eingehend erlauben.
+Mit --transfer udp geht alles per UDP (gebremst mit --pace, Wiederholung fuellt Luecken).
+Das Skript sendet alle --repeat Sekunden erneut (fuer spaeter gestartete Empfaenger) und muss
+laufen bleiben, solange Brillen laden.
 """
 
 import argparse
@@ -31,7 +35,7 @@ import time
 
 import numpy as np
 
-from si_udp import Sender
+from si_udp import AssetServer, Sender, lan_address, mesh_payload
 
 
 def to_room(verts_um: np.ndarray, box: list[float], scale: float, margin: float = 0.05):
@@ -85,6 +89,11 @@ def main() -> None:
                     help="Leinwand: x und z spannen das Bild auf, y ist die Lage")
     ap.add_argument("--fps", type=float, default=6.3, help="Zeitschritte pro Sekunde der Aktivitaet")
     ap.add_argument("--seconds", type=float, default=120.0, help="Laenge des Testsignals")
+    ap.add_argument("--transfer", choices=["http", "udp"], default="http",
+                    help="Mesh und Film: http (Empfaenger laden selbst, mit Cache) oder udp (alt)")
+    ap.add_argument("--http-port", type=int, default=8765, help="TCP-Port des HTTP-Servers")
+    ap.add_argument("--http-host", default="",
+                    help="Adresse dieses Rechners fuer die Brillen (Standard: automatisch im LAN)")
     ap.add_argument("--pace", type=float, default=0.01,
                     help="Pause je UDP-Paket in s (langsamer bei langsamem Empfaenger)")
     ap.add_argument("--repeat", type=float, default=10.0,
@@ -115,10 +124,19 @@ def main() -> None:
         video = (open(args.video, "rb").read(), *video_size(args.video))
         print(f"Film {args.video}: {len(video[0]) / 1e6:.1f} MB, {video[1]} x {video[2]}", file=sys.stderr)
     snd = Sender(args.address, args.port, args.box, pace_s=args.pace)
+    assets = None
+    if args.transfer == "http":
+        host = args.http_host or lan_address(args.address)
+        assets = AssetServer(args.http_port, host)
+        print(f"HTTP-Server: http://{host}:{assets.port}/ (Firewall: TCP {assets.port} eingehend erlauben)",
+              file=sys.stderr)
+        if host.startswith("127."):
+            print("Achtung: keine LAN-Adresse gefunden, Brillen erreichen 127.0.0.1 nicht. --http-host setzen.",
+                  file=sys.stderr)
     print(f"{n} Neuronen, {len(points)} Punkte, {len(faces)} Dreiecke, Massstab {scale * 1000:.2f} mm/um, "
           f"Aktivitaet {values.shape[0]} Schritte bei {args.fps} Hz", file=sys.stderr)
     try:
-        loop(snd, args, points, d["normals"], neuron, faces, n, values, video)
+        loop(snd, assets, args, points, d["normals"], neuron, faces, n, values, video)
     except KeyboardInterrupt:
         pass
 
@@ -134,13 +152,27 @@ def video_size(path: str) -> tuple[int, int]:
     return w, h
 
 
-def loop(snd, args, points, normals, neuron, faces, n, values, video) -> None:
+def loop(snd, assets, args, points, normals, neuron, faces, n, values, video) -> None:
+    refs = []
+    if assets is not None:
+        # Grosse Daten einmal ablegen; ueber UDP gehen nur kurze Verweise.
+        dims, mesh = mesh_payload(points, normals, neuron, faces, n)
+        mesh_url = assets.add(mesh)
+        refs.append(lambda: snd.send_ref("N3m0", mesh_url, mesh, dims, frame_id=1))
+        if video:
+            url = assets.add(video[0])
+            refs.append(lambda: snd.send_video_ref(0, url, video[0], video[1], video[2], args.screen_box,
+                                                   frame_id=1))
     while True:
         t = time.time()
-        snd.send_mesh(0, points, normals, neuron, faces, n, frame_id=1)
+        if assets is not None:
+            for send in refs:
+                send()
+        else:
+            snd.send_mesh(0, points, normals, neuron, faces, n, frame_id=1)
+            if video:
+                snd.send_video(0, video[0], video[1], video[2], args.screen_box, frame_id=1)
         snd.send_activity(0, values, args.fps, frame_id=1)
-        if video:
-            snd.send_video(0, video[0], video[1], video[2], args.screen_box, frame_id=1)
         print(f"gesendet an {args.address}:{args.port} ({time.time() - t:.1f} s)", file=sys.stderr)
         if args.repeat <= 0:
             break

@@ -17,14 +17,26 @@ Bisher nur die Neuronen-Magics:
           Die Box ist die Leinwand: x und z spannen das Bild auf, y ist die Lage
           (Blick in Richtung +y, x nach rechts, z nach oben). Zeit 0 = Schritt 0 von N3a<k>.
 
+Grosse Dateien per HTTP (statt UDP):
+
+  U<t><d><k>  Verweis auf ein Frame, das sich die Empfaenger per HTTP holen, z. B. UNm0 fuer
+          N3m0, UNv0 fuer N2v0 (Buchstaben 1, 3 und 4 des Ziel-Magics). Header: uint32 Laenge
+          des JSON. Payload: JSON {"magic", "url", "sha256", "size", "dims", "fps"}. Die Box
+          des Verweises gilt fuer das Ziel. Server und Brillen laden die Datei selbst und
+          legen sie nach sha256 im Cache ab; ein zweites Mal wird nichts geladen.
+
 Gemeinsamer Header (44 Byte, little-endian): Magic (4 ASCII), Session, Frame, Chunk,
 Chunk-Anzahl (uint32), Box [xmin xmax ymin ymax zmin zmax] (float32). Jedes Datagramm
 traegt den vollen Header, danach seinen Teil der Nutzdaten.
 """
 
+import hashlib
+import http.server
+import json
 import random
 import socket
 import struct
+import threading
 import time
 
 import numpy as np
@@ -65,13 +77,15 @@ class Sender:
 
     def send_mesh(self, k: int, points: np.ndarray, normals: np.ndarray, neuron: np.ndarray,
                   faces: np.ndarray, neuron_count: int, frame_id: int | None = None) -> int:
-        nv, nf = len(points), len(faces)
-        nrm = np.zeros((nv, 4), np.int8)
-        nrm[:, :3] = np.clip(np.round(normals * 127.0), -127, 127)
-        payload = (np.ascontiguousarray(points, "<f4").tobytes() + nrm.tobytes()
-                   + np.ascontiguousarray(neuron, "<f4").tobytes()
-                   + np.ascontiguousarray(faces, "<u4").tobytes())
-        return self._send(f"N3m{k}", struct.pack("<3I", nv, nf, neuron_count), payload, frame_id)
+        dims, payload = mesh_payload(points, normals, neuron, faces, neuron_count)
+        return self._send(f"N3m{k}", struct.pack("<3I", *dims), payload, frame_id)
+
+    def send_ref(self, magic: str, url: str, payload: bytes, dims, fps: float = 0.0, box=None,
+                 frame_id: int | None = None) -> int:
+        """Verweis U... auf ein Frame `magic`, das unter `url` per HTTP liegt."""
+        ref = json.dumps({"magic": magic, "url": url, "sha256": hashlib.sha256(payload).hexdigest(),
+                          "size": len(payload), "dims": [int(d) for d in dims], "fps": fps}).encode()
+        return self._send(ref_magic(magic), struct.pack("<I", len(ref)), ref, frame_id, box)
 
     def send_activity(self, k: int, values01: np.ndarray, fps: float, frame_id: int | None = None) -> int:
         """values01: [T x N] oder [N], Werte 0..1."""
@@ -80,6 +94,79 @@ class Sender:
         t, n = q.shape
         return self._send(f"N3a{k}", struct.pack("<2If", t, n, fps), q.tobytes(), frame_id)
 
+    def send_video_ref(self, k: int, url: str, ogv: bytes, width: int, height: int, screen_box,
+                       frame_id: int | None = None) -> int:
+        return self.send_ref(f"N2v{k}", url, ogv, [len(ogv), width, height], 0.0, screen_box, frame_id)
+
     def send_video(self, k: int, ogv: bytes, width: int, height: int, screen_box,
                    frame_id: int | None = None) -> int:
         return self._send(f"N2v{k}", struct.pack("<3I", len(ogv), width, height), ogv, frame_id, screen_box)
+
+
+def ref_magic(magic: str) -> str:
+    """Magic des HTTP-Verweises: U plus Buchstaben 1, 3 und 4 des Ziels (N3m0 -> UNm0)."""
+    return "U" + magic[0] + magic[2] + magic[3]
+
+
+def mesh_payload(points, normals, neuron, faces, neuron_count) -> tuple[list[int], bytes]:
+    nv, nf = len(points), len(faces)
+    nrm = np.zeros((nv, 4), np.int8)
+    nrm[:, :3] = np.clip(np.round(normals * 127.0), -127, 127)
+    payload = (np.ascontiguousarray(points, "<f4").tobytes() + nrm.tobytes()
+               + np.ascontiguousarray(neuron, "<f4").tobytes()
+               + np.ascontiguousarray(faces, "<u4").tobytes())
+    return [nv, nf, neuron_count], payload
+
+
+class AssetServer:
+    """Kleiner HTTP-Server fuer grosse, einmalige Daten (Meshes, Filme), in einem Thread.
+
+    Liefert jede abgelegte Datei unter /<sha256>.bin aus. Die Empfaenger brauchen die
+    Adresse dieses Rechners im LAN (host) und einen offenen TCP-Port (Firewall)."""
+
+    def __init__(self, port: int = 8765, host: str = ""):
+        self.files: dict[str, bytes] = {}
+        files = self.files
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                data = files.get(self.path.lstrip("/").removesuffix(".bin"))
+                if data is None:
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                try:
+                    self.wfile.write(data)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+
+            def log_message(self, fmt, *args):
+                print(f"  HTTP {self.client_address[0]}: {fmt % args}", flush=True)
+
+        self.httpd = http.server.ThreadingHTTPServer(("0.0.0.0", port), Handler)
+        self.port = self.httpd.server_address[1]
+        self.host = host
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def add(self, payload: bytes) -> str:
+        sha = hashlib.sha256(payload).hexdigest()
+        self.files[sha] = payload
+        return f"http://{self.host}:{self.port}/{sha}.bin"
+
+
+def lan_address(target: str) -> str:
+    """IPv4 dieses Rechners, unter der ihn `target` (oder, bei 127.0.0.1, das LAN) erreicht.
+    Es wird nichts gesendet, nur die Route abgefragt."""
+    for probe in ([target] if not target.startswith("127.") else []) + ["192.168.0.1", "10.0.0.1", "8.8.8.8"]:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect((probe, 9))
+                ip = s.getsockname()[0]
+                if not ip.startswith("127."):
+                    return ip
+        except OSError:
+            continue
+    return "127.0.0.1"

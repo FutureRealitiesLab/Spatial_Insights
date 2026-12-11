@@ -4,6 +4,12 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Große Dateien per HTTP mit Cache (2026-12-11, noch keine APK)
+- **Neuer Magic `U...`** (Verweis): `send_neurons.py` startet einen HTTP-Server (Port 8765) und sendet für Mesh und Film nur kurze Verweise mit URL und sha256. `asset_loader.gd` (Kind von `scene_view.gd`) lädt per `HTTPRequest`, prüft die Prüfsumme, legt die Datei in `user://asset_cache` ab und zeigt sie wie ein normales Frame. Zweiter Start, Neustart oder Late Join: aus dem Cache, ohne Download. Fehler: neuer Versuch alle 5 s.
+- Getestet mit Server und Client ohne Grafik auf einem Rechner (beide geladen, zweiter Lauf aus dem Cache) und mit Darstellung (Mesh, Film, Aktivität als Ebenen). Auf Brillen ungetestet (Firewall, LAN-Adresse, HTTP unter Android).
+- `--transfer udp` behält den alten Weg.
+- Abspielzustand ohne Anker bedeutet jetzt "Schlüssel fehlt" statt 0 (mit der Serveruhr ist 0 ein gültiger Zeitpunkt).
+
 ### Gemeinsame Serveruhr (2026-12-11, noch keine APK)
 - `SimulationRelay.server_time_ms()`: Clients messen per Ping (RPC `_rpc_clock_ping`/`_rpc_clock_pong`, alle 2 s, anfangs 8-mal schnell) den Abstand ihrer Uhr zur Serveruhr, die Messung mit der kürzesten Laufzeit zählt. Das Abspielen der Zeitreihen und des Films nutzt diese Zeit statt der Systemuhr der Brillen. Test mit Server und Client auf einem Rechner: wenige Millisekunden Abweichung. Overlay am Client: "Server clock".
 - Neue RPCs: Alle Brillen brauchen denselben Stand (neue APK).

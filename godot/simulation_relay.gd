@@ -45,7 +45,8 @@ var view_settings: Dictionary = {"show_boxes": true, "preset": "rainbow",
 		"palette": Colormaps.default_palette(),
 		"room_offset": Vector3.ZERO, "room_yaw": 0.0,
 		# Abspielen der Zeitreihen (N3a): Anker in Serverzeit (server_time_ms), Position in s
-		"playback": {"anchor_ms": 0.0, "pos": 0.0, "speed": 1.0, "playing": true}}
+		# (ohne anchor_ms: jede Instanz spielt ab Empfang der Zeitreihe)
+		"playback": {"pos": 0.0, "speed": 1.0, "playing": true}}
 
 # Statistik wie udp_receiver.gd (vom Debug-Overlay gelesen)
 var port: int = 4242

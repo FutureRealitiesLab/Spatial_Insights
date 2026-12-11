@@ -26,6 +26,7 @@ extends Node3D
 const Receiver := preload("res://udp_receiver.gd")
 const BoxOutline := preload("res://box_outline.gd")
 const NeuronView := preload("res://neuron_view.gd")
+const AssetLoader := preload("res://asset_loader.gd")
 
 @export var receiver_path: NodePath
 ## Betrachtervolumen in Metern: x, y (Bodenflaeche) und z (Hoehe). Die lange Seite
@@ -70,12 +71,18 @@ var palette: PackedColorArray = Colormaps.default_palette()
 var _gradient: Gradient   # derselbe Verlauf wie in `lut`, fuer Farbe nach Betrag (Zeichen 0)
 ## Abspielzustand der Zeitreihen (N3a), vom Server: {anchor_ms, pos, speed, playing}.
 var playback: Dictionary = {}
+## Laedt grosse Frames per HTTP (Verweise U...), siehe asset_loader.gd.
+var assets: Node
 
 
 func _ready() -> void:
 	preset_name = Colormaps.NAMES[colormap]
 	set_gradient(Colormaps.preset(preset_name))
 	_arrow_mesh = _make_arrow_mesh()
+	assets = AssetLoader.new()
+	assets.name = "AssetLoader"
+	add_child(assets)
+	assets.loaded.connect(_on_asset_loaded)
 	_apply_layout()
 	var receiver := get_node_or_null(receiver_path)
 	if receiver:
@@ -189,8 +196,15 @@ func show_frame(magic: String, info: Dictionary, payload: PackedByteArray) -> vo
 	# Eine neue Session verwirft alle Ebenen.
 	if info.session_id != _session:
 		_clear()
+		if assets != null:
+			assets.cancel()
 		_session = info.session_id
 	current_magic = magic
+	# Verweis auf ein grosses Frame: per HTTP laden, angezeigt wird es danach.
+	if magic[0] == "U":
+		if assets != null:
+			assets.request(info, payload)
+		return
 
 	var box: Array = info.box
 	var origin := Vector3(box[0], box[2], box[4])
@@ -293,6 +307,11 @@ func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary,
 		_:
 			return false
 	return true
+
+
+func _on_asset_loaded(magic: String, info: Dictionary, payload: PackedByteArray) -> void:
+	if info.session_id == _session:
+		show_frame(magic, info, payload)
 
 
 func set_playback(value: Dictionary) -> void:
