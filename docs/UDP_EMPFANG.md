@@ -20,7 +20,7 @@ Stand 2026-12-11. Noch nicht umgesetzt, Aufgabe in [plan.md](plan.md#datenvertei
 
 ## Problem
 
-Aufgefallen beim Neuronen-Prototyp (Branch `claude/admiring-maxwell-khfx2g`, [NEURONS.md](NEURONS.md)): Ein Mesh von 24 MB und ein Film von 16 MB kamen in Godot nicht vollständig an.
+Aufgefallen beim Neuronen-Prototyp (Branch `neuron`, dort `docs/NEURONS.md`): Ein Mesh von 24 MB und ein Film von 16 MB kamen in Godot nicht vollständig an.
 
 | Messung (2026-12-10, Linux, Software-Rendering) | Bildrate | Pakete pro Sekunde angekommen | Ergebnis |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Neue Magics: Objekte, Werte je Objekt, Punkte, Film (N3m, N3a, N3s, N2v)
 
-Für den Einstieg in MATLAB. Stand 2026-12-11, Branch `claude/admiring-maxwell-khfx2g`. Die bisherigen Magics (`S`, `V`, `C`, `P`) bleiben unverändert ([MATLAB.md](MATLAB.md)). Anwendung mit echten Neuronen: [NEURONS.md](NEURONS.md).
+Für den Einstieg in MATLAB. Stand 2026-12-11, Branch `neuron`. Die bisherigen Magics (`S`, `V`, `C`, `P`) bleiben unverändert ([MATLAB.md](MATLAB.md)). Anwendung mit echten Neuronen: [NEURONS.md](NEURONS.md).
 
 ## Inhalt
 
