@@ -68,6 +68,7 @@ Spatial_Insights/
 │   ├── MATLAB.md                Senden, Magics, Demos, udpDemo
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
 │   ├── ARCHITECTURE.md          Entscheidungen, Bandbreite, Messungen
+│   ├── UDP_EMPFANG.md           Vorschlag: UDP-Empfang in eigenem Thread
 │   ├── plan.md                  offene Aufgaben
 │   ├── plan_phase1.md           Phase 1: Interface, Sketching, Serversuche (Entscheidungen, Stand)
 │   ├── plan_pc_versionen.md     PC-Einstiege (Client, Einzelspieler, Server)
@@ -161,6 +162,7 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 | [docs/MATLAB.md](docs/MATLAB.md) | Senden, Magics, Paketformat, 16 Demos, `udpDemo`, `mycel3d` |
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Warum so gebaut, Bandbreite, Messungen |
+| [docs/UDP_EMPFANG.md](docs/UDP_EMPFANG.md) | Vorschlag: UDP-Empfang in eigenem Thread (Problem, Lösung, Risiken) |
 | [docs/plan.md](docs/plan.md) | offene Aufgaben |
 | [docs/plan_phase1.md](docs/plan_phase1.md) | Phase 1: Interface, Sketching, Serversuche |
 | [docs/plan_pc_versionen.md](docs/plan_pc_versionen.md) | PC-Versionen |
