@@ -14,6 +14,9 @@ Stand 2026-12-11. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](AR
 
 ## Tests auf Hardware
 
+- [ ] **Brillentest 2026-12-16, APK vom Branch `neuron`** (enthält `main`): MATLAB-Demos wie bisher, dazu Neuronen (`start_neurons.bat` am Server-PC, Godot zuerst starten): Bildrate bei etwa 1 Million Dreiecken, Film (Theora) und HTTP-Download auf Android, Firewall TCP 8765, Serveruhr (Overlay "Server clock"), Synapsen. Danach `neuron` in `main` zusammenführen.
+- [ ] **Simulations-Menü (`G`)**: Verschieben, Drehen und Skalieren der Daten auf allen Brillen gleich, auch Late Join.
+
 - [ ] Messung mit 7 Brillen und `sim/frames_in_flight=2` wiederholen (ersetzt, Frames/s, Ack). Danach 8 Brillen.
 - [ ] MATLAB-Quelle messen (`myUpdate` und `udpSend`), sie begrenzt die Rate.
 - [ ] Direktmodus auf der Brille: Trigger ohne Server, IP-Hinweis im Raum, MATLAB an die Brillen-IP.
@@ -63,6 +66,7 @@ Ziel: ruckelfreie Simulation auf allen Brillen. Wichtig ist Geschwindigkeit, nic
 ## Aufräumen und Veröffentlichen
 
 - [ ] MATLAB-Simulationen und `udp/` als `demo/`-Ordner ins Repo holen (bisher HTW-Cloud, siehe [MATLAB.md](MATLAB.md)).
+- [ ] **Alte Branches löschen** (auf GitHub, *Branches*): `claude/admiring-maxwell-khfx2g` (alter Name von `neuron`) und `claude/festive-thompson-fy4md0` (veraltet). Aus der Cloud-Sitzung ist das Löschen nicht erlaubt.
 - [ ] **`godot/` aufräumen:** Im Wurzelordner liegen über 40 Dateien (Skripte, Shader, Szenen, `.uid`) nebeneinander. Vorschlag: `godot/sim/` (Empfang, Relay, Szene), `godot/view/` (Darstellung, Shader, Farben), `godot/ui/` (Menüs, Overlay), `godot/archive/` (alter Betrachter `main.tscn`, `orbit_camera.gd`, `xr_rig.gd`), `godot/tests/` (`selftest.gd`). Verschieben im Godot-Editor (Dateisystem-Dock), damit Pfade und UIDs mitgezogen werden; danach `preload`-Pfade, Autoloads in `project.godot`, Exportfilter (`selftest`, [INSTALL.md](INSTALL.md)) und Pfade in der Doku prüfen, Selbsttest laufen lassen. Am besten, wenn kein anderer Branch offen ist (Konflikte).
 - [ ] Alte App `org.matlabcommtest.viewer*` auf allen Brillen deinstallieren.
 - [ ] Lokale Klone: `git remote set-url origin https://github.com/FutureRealitiesLab/Spatial_Insights.git`.

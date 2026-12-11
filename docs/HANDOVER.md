@@ -1,6 +1,6 @@
 # Übergabe: Stand, Arbeitsweise, Einrichtung
 
-Für einen neuen Rechner oder einen neuen KI-Chat. Zuerst diese Datei lesen, dann [README](../README.md), [plan.md](plan.md) und [plan_phase1.md](plan_phase1.md). Stand 2026-12-02, Version `1.261202.11`.
+Für einen neuen Rechner oder einen neuen KI-Chat. Zuerst diese Datei lesen, dann [README](../README.md), [plan.md](plan.md) und [plan_phase1.md](plan_phase1.md). Stand 2026-12-11, letzte APK `1.261209.8`.
 
 ## Inhalt
 
@@ -30,6 +30,17 @@ Für einen neuen Rechner oder einen neuen KI-Chat. Zuerst diese Datei lesen, dan
 | Geplant, nicht gebaut | Marker-Ausrichtung: `docs/plan_marker_ausrichtung.md` im Situs-Repo |
 
 Beide Repos liegen nebeneinander, z. B. `Documents\GitHub\Spatial_Insights` und `Documents\GitHub\Situs-Core`.
+
+**Branches** (Stand 2026-12-11):
+
+| Branch | Inhalt |
+|---|---|
+| `main` | Stand der Anwendung, daraus werden die APKs gebaut |
+| `neuron` | Prototyp Neuronen (MICrONS), neue Magics, HTTP-Übertragung, Serveruhr. Enthält `main`. Brillentest 2026-12-16, danach in `main` zusammenführen. Daten erzeugen: `tools/microns/start_neurons.bat` (Erklärung in `docs/NEURONS.md` auf dem Branch) |
+| `claude/admiring-maxwell-khfx2g` | alter Name von `neuron`, vollständig enthalten, kann gelöscht werden |
+| `claude/festive-thompson-fy4md0` | veraltet (1.11., alte Git-Historie, altes MATLAB-Protokoll), kann gelöscht werden |
+
+Nach dem Wechsel von `neuron` auf `main` bleiben `tools/microns/venv/` und die erzeugten Daten als nicht verwaltete Dateien liegen. Die oberste `.gitignore` schließt sie in beiden Branches aus. Nicht committen.
 
 ## Neuer Rechner in 10 Schritten
 

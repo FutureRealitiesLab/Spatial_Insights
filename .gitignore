@@ -11,3 +11,16 @@ godot/build/
 *.apk
 *.aab
 *.idsig
+
+# Python-Werkzeuge (tools/microns im Branch neuron): Umgebung und erzeugte Daten.
+# Hier in der obersten .gitignore, damit sie auch nach einem Wechsel auf einen Branch ohne
+# tools/microns (z. B. main) nicht als neue Dateien auftauchen.
+venv/
+.venv/
+__pycache__/
+tools/microns/*.npz
+tools/microns/*.npy
+tools/microns/*.ogv
+tools/microns/*.csv
+tools/microns/traces.json
+tools/microns/nuclei.txt
