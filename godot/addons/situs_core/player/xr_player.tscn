@@ -18,32 +18,9 @@ tracker = &"left_hand"
 transform = Transform3D(1, 0, 0, 0, 0.97814757, -0.20791169, 0, 0.20791169, 0.97814757, 0, 0, 0.1)
 mesh = SubResource("BoxMesh_ctrl")
 
-[node name="Hud" type="Label3D" parent="LeftHand" unique_id=111100011]
+[node name="Hud" type="Node3D" parent="LeftHand" unique_id=111100011]
 transform = Transform3D(-0.0029029078, -0.013657106, 0.99990267, -0.97814775, 0.20791161, 0, -0.20789142, -0.9780521, -0.013962219, 0, -0.025, 0.018272946)
-pixel_size = 0.00035
-text = "SUPER JUMP  ON
-crouch, then jump.
-hold X/A to turn off
-
-FPS 72  (13.9 ms)
-
-Y/B: new color
-
-Brush 10 mm"
-horizontal_alignment = 0
-vertical_alignment = 0
 script = ExtResource("2_handhud")
-
-[node name="Warning" type="Label3D" parent="LeftHand/Hud" unique_id=111100012]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-pixel_size = 0.00035
-modulate = Color(1, 0.15, 0.15, 1)
-text = "WARNING: Super Jump 
-may cause dizziness
-or fear of heights.
-Crouch, then jump."
-horizontal_alignment = 0
-vertical_alignment = 0
 
 [node name="RightHand" type="XRController3D" parent="." unique_id=1677672070]
 tracker = &"right_hand"
@@ -52,29 +29,7 @@ tracker = &"right_hand"
 transform = Transform3D(1, 0, 0, 0, 0.97814757, -0.20791169, 0, 0.20791169, 0.97814757, 0, 0, 0.1)
 mesh = SubResource("BoxMesh_ctrl")
 
-[node name="Hud" type="Label3D" parent="RightHand" unique_id=111100013]
+[node name="Hud" type="Node3D" parent="RightHand" unique_id=111100013]
 transform = Transform3D(-9.088108e-09, 4.2756188e-08, -1, 0.97814775, 0.20791163, 0, 0.20791169, -0.9781475, -4.371139e-08, -0.0029999984, -0.01538205, 0.018975072)
-pixel_size = 0.00035
-text = "SUPER JUMP  ON
-crouch, then jump.
-hold X/A to turn off
-
-FPS 72  (13.9 ms)
-
-Y/B: new color
-
-Brush 10 mm"
-horizontal_alignment = 2
-vertical_alignment = 0
 script = ExtResource("2_handhud")
-
-[node name="Warning" type="Label3D" parent="RightHand/Hud" unique_id=111100014]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-pixel_size = 0.00035
-modulate = Color(1, 0.15, 0.15, 1)
-text = "WARNING: Super Jump 
-may cause dizziness
-or fear of heights.
-Crouch, then jump."
-horizontal_alignment = 2
-vertical_alignment = 0
+grow_left = true
