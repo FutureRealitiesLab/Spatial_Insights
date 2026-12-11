@@ -190,7 +190,8 @@ def video(args) -> None:
     print(file=sys.stderr)
     out_fps = src_fps / step
     # Theora mit Schluesselbild jede Sekunde (schnelles Springen beim Abspielen).
-    writer = imageio_ffmpeg.write_frames(args.out, (w, h), pix_fmt_in="gray", fps=out_fps,
+    tmp = args.out + ".part.ogv"   # erst am Ende umbenennen: Abbruch hinterlaesst kein halbes Video
+    writer = imageio_ffmpeg.write_frames(tmp, (w, h), pix_fmt_in="gray", fps=out_fps,
                                          codec="libtheora", quality=None,
                                          output_params=["-q:v", str(args.quality), "-g", str(round(out_fps))],
                                          macro_block_size=1)
@@ -199,6 +200,7 @@ def video(args) -> None:
         writer.send(np.ascontiguousarray(fr))
     writer.close()
     import os
+    os.replace(tmp, args.out)
     print(f"{args.out}: {len(frames)} Bilder, {w} x {h}, {out_fps:.1f} Hz, "
           f"{len(frames) / out_fps / 60:.1f} min, {os.path.getsize(args.out) / 1e6:.1f} MB", file=sys.stderr)
 
