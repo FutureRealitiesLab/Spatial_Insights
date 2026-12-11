@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Synapsen wieder 12 mm (2026-12-11)
+- Kugelradius der Synapsen zurück auf 12 mm (25 mm war zu groß). Türkis und die Meldung in der Godot-Ausgabe bleiben. Der Radius steht im Magic `N3s` (dritter Wert im Typ-Header), `send_neurons.py --synapse-radius-mm`.
+
 ### Reihenfolge beim Senden, Situs Asset Converter (2026-12-11)
 - `send_neurons.py` sendet die kleinen Frames (Aktivität, Synapsen) vor den Verweisen auf Mesh und Film. Vorher ging die Aktivität oft verloren, während Godot das Mesh aufbaute. Godot nach dem Skript gestartet: alle Ebenen nach 4 bis 8 s (vorher Aktivität erst nach 15 s).
 - Hinweis im Startskript und in `NEURONS.md`: zuerst Godot starten.

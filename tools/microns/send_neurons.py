@@ -92,7 +92,7 @@ def main() -> None:
     ap.add_argument("--video", help=".ogv (Theora), laeuft synchron zur Aktivitaet")
     ap.add_argument("--synapses", help="synapses.npz (fetch_calcium.py synapses): Kugeln, die mit der "
                                        "sendenden Zelle aufleuchten")
-    ap.add_argument("--synapse-radius-mm", type=int, default=25, help="Kugelradius der Synapsen in mm")
+    ap.add_argument("--synapse-radius-mm", type=int, default=12, help="Kugelradius der Synapsen in mm (geht im Magic N3s mit)")
     ap.add_argument("--screen-box", type=float, nargs=6, default=[2.4, 5.6, 3.9, 3.95, 1.0, 2.8],
                     metavar=("XMIN", "XMAX", "YMIN", "YMAX", "ZMIN", "ZMAX"),
                     help="Leinwand: x und z spannen das Bild auf, y ist die Lage")
