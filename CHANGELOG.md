@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Versionsanzeige, HUD-Schrift (2026-12-16)
+- **Version an einer Stelle:** `application/config/version` in `project.godot`, `version/name` im Preset `Vive_LBE` leer (der Export nimmt die Projektversion, geprüft mit `aapt2`).
+- **Autoload `AppShell`** (`godot/app_shell.gd`, ohne Situs Core zu ändern): Version im Titel des Startbildschirms ("Spatial Insights 1.261209.8", bis zur nächsten APK), in VR nach dem Start 5 s mittig vor den Augen, dann 1 s ausblenden.
+- **Controller-HUD mit mitgelieferter Monospace-Schrift** (`godot/fonts/DejaVuSansMono.ttf`, Lizenz daneben). Das HUD von Situs Core rechnet mit einem Zeichenraster; ohne Monospace-Systemschrift (z. B. auf der Brille) fiel Godot auf eine Proportionalschrift zurück, Rahmen und Zeilen liefen auseinander. Im Bild verglichen. In `main` wirkt das erst mit dem neuen HUD aus Situs Core (bisher nur im Branch `neuron`), das ältere HUD hat keine Schrift-Einstellung und bleibt unverändert.
+
 ### Simulations-Menü (2026-12-11, noch keine APK)
 - **Menü `G` am Server** ("Simulation (G)"): verschiebt (X, Y, Z in m, Y oben), dreht (um Y) und skaliert nur die Daten innerhalb des Raums. Drehung und Skalierung um die Mitte des Raumvolumens, Boden und Raumrahmen bleiben. Über `view_settings` (`sim_offset`, `sim_yaw`, `sim_scale`) an alle, auch beim Late Join. Das Raum-Menü `T` bewegt weiterhin Raum und Daten zusammen.
 - `room_panel.gd` dient für beide Menüs (Option `with_scale`). `scene_view.set_sim_transform()` setzt die Lage der Node `View` innerhalb von `Plot`.

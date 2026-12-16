@@ -11,12 +11,14 @@ config_version=5
 [application]
 
 config/name="Spatial Insights"
+config/version="1.261209.8"
 run/main_scene="res://addons/situs_core/core/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
+AppShell="*res://app_shell.gd"
 GameState="*res://addons/situs_core/networking/game_state.gd"
 NetworkManager="*res://addons/situs_core/networking/network_manager.gd"
 SceneManager="*res://addons/situs_core/core/scene_manager.gd"
