@@ -4,6 +4,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### APK 1.261216.1 vom Branch `neuron` (2026-12-16)
+- Erste APK mit Neuronen-Prototyp (Magics `N3m`, `N3a`, `N3s`, `N2v`, `U`), Serveruhr, HTTP-Download mit Cache, Simulations-Menü (`G`) und dem neuen Controller-HUD aus Situs Core. Für den Brillentest am 2026-12-16. Alle Brillen und der Server brauchen diesen Stand (neue RPCs der Serveruhr).
+- Gebaut in der Cloud-Sitzung mit Godot 4.7.2 (Linux), Export-Vorlagen 4.7.2, JDK 17, Android-SDK (Platform 36, Build-Tools 36.1.0), OpenXR-Vendors 5.1.0, gemeinsamer Debug-Schlüssel aus `tools/debug.keystore`.
+
 ### Simulations-Menü (2026-12-11, noch keine APK)
 - **Menü `G` am Server** ("Simulation (G)"): verschiebt (X, Y, Z in m, Y oben), dreht (um Y) und skaliert nur die Daten innerhalb des Raums. Drehung und Skalierung um die Mitte des Raumvolumens, Boden und Raumrahmen bleiben. Über `view_settings` (`sim_offset`, `sim_yaw`, `sim_scale`) an alle, auch beim Late Join. Das Raum-Menü `T` bewegt weiterhin Raum und Daten zusammen.
 - `room_panel.gd` dient für beide Menüs (Option `with_scale`). `scene_view.set_sim_transform()` setzt die Lage der Node `View` innerhalb von `Plot`.
