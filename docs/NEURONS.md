@@ -206,10 +206,10 @@ venv/bin/python send_neurons.py neurons.npz --activity traces.npy --fps 6.3 --ad
 
 | Stufe | Dreiecke je Neuron | Eindruck |
 |---|---|---|
-| Hero (`--hero-faces`, Standard 150 000) | 150 000 | Zellkörper, Dendriten und Dornen klar, aus 20 cm kaum von 1 Million Dreiecken zu unterscheiden |
-| Umgebung (`--faces`, Standard 20 000) | 20 000 | Röhren gut erkennbar; bei 6 000 zerfallen sie in Splitter |
+| Hero (`--hero-faces`, Standard 60 000) | 60 000 | Zellkörper und Hauptäste klar, feinste Dornen geglättet |
+| Umgebung (`--faces`, Standard 8 000) | 8 000 | dünne, glatte Röhren |
 
-40 Neuronen mit 2 Heroes sind etwa 1,06 Millionen Dreiecke und 24 MB. Das ist für die Brillen (Compatibility-Renderer, Stereo) die obere Grenze und auf der Brille noch nicht gemessen. Weniger Umgebung oder `--faces 10000` hilft. **Größe im Raum:** `send_neurons.py` passt den ganzen Umriss in die 8 x 4 x 3 m-Box ein und vergrößert dann um `--zoom` (Standard 2), mit der Mitte der Zellkörper in der Raummitte auf 1,5 m Höhe. Dann ist 1 µm etwa 7 mm, ein Zellkörper etwa 10 cm groß, die feinsten Fortsätze 1 bis 2 cm. 95 % der Punkte liegen in der Box, einzelne lange Fortsätze reichen bis etwa 1,8 m unter den Boden und 3,6 m hoch. `--zoom 1` passt alles in die Box (Zellkörper etwa 5 cm), `--scale` setzt den Maßstab direkt (Meter pro µm). Die Synapsen-Kugeln behalten ihren Radius in mm.
+**Brillentest 2026-12-16:** Mit 150 000 und 20 000 Dreiecken (gut 1 Million für 40 Neuronen) war das Netz auf der Brille zu dicht und flimmerte. Seitdem: Hero 60 000, Umgebung 8 000 (zusammen etwa 424 000 Dreiecke, Faktor 0,4, Datei 6 statt 15 MB), danach Taubin-Glättung (`--smooth`, Standard 10 Durchgänge: Knicke weicher, Röhren schrumpfen nicht, Punkte verschieben sich um 0,5 bis 2 µm), dazu 4-fache Kantenglättung (MSAA, `rendering/anti_aliasing/quality/msaa_3d=2`) gegen das Flimmern dünner Röhren. Alte Dateien: `send_neurons.py` meldet sie, dann `neurons.npz` löschen und `start_neurons.bat` neu starten (holt nur die Meshes neu, etwa 20 s).
 
 Der Shader braucht keine Lichtquelle: Flächen, die zur Kamera zeigen, sind hell, Ränder dunkler. Das ist billig und wirkt plastisch. Aktive Neuronen nehmen die Farbe der Farbtabelle an und leuchten.
 

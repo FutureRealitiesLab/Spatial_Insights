@@ -120,6 +120,9 @@ def main() -> None:
     args = ap.parse_args()
 
     d = np.load(args.npz)
+    if (int(d["mesh_version"]) if "mesh_version" in d else 1) < 2:
+        print(f"Hinweis: {args.npz} hat die alte, dichtere Aufloesung. Fuer die neue: Datei loeschen "
+              f"und start_neurons.bat neu starten (holt nur die Meshes neu).", file=sys.stderr)
     counts = d["vert_count"]
     n = len(counts)
     neuron = np.repeat(np.arange(n, dtype=np.float32), counts)

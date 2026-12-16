@@ -77,8 +77,32 @@ def load_mesh(cv, seg: int, max_faces: int):
     return mesh
 
 
-def prepare(verts: np.ndarray, faces: np.ndarray, max_faces: int, min_share: float = 0.002):
-    """Bruchstuecke verschmelzen, kleine lose Teile entfernen, vereinfachen, Normalen."""
+MESH_VERSION = 2   # 2: weniger Dreiecke, geglaettet (Brillentest 2026-12-16: zu dicht, flimmert)
+
+
+def taubin(v: np.ndarray, f: np.ndarray, iterations: int = 10, lamb: float = 0.5, mu: float = -0.53):
+    """Taubin-Glaettung: abwechselnd zum Mittel der Nachbarn hin (lamb) und davon weg (mu), so
+    werden Knicke weicher, ohne dass die Roehren schrumpfen. Nachbarn direkt aus den Dreiecken
+    (trimesh.smoothing.filter_taubin verschob Punkte hier um Hunderte Mikrometer)."""
+    import scipy.sparse as sp
+    n = len(v)
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    a = sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr()
+    a.data[:] = 1.0                      # doppelte Kanten nur einmal
+    deg = np.asarray(a.sum(1)).ravel()
+    deg[deg == 0] = 1.0
+    w = sp.diags(1.0 / deg) @ a          # Mittel der Nachbarn
+    x = v.astype(np.float64).copy()
+    for i in range(iterations):
+        x += (lamb if i % 2 == 0 else mu) * (w @ x - x)
+    return x.astype(np.float32)
+
+
+def prepare(verts: np.ndarray, faces: np.ndarray, max_faces: int, min_share: float = 0.002,
+            smooth: int = 10):
+    """Bruchstuecke verschmelzen, kleine lose Teile entfernen, vereinfachen, glaetten, Normalen.
+    `smooth`: Durchgaenge Taubin-Glaettung (weniger Knicke, ohne zu schrumpfen), 0 = aus."""
     import fast_simplification as fs
     import trimesh
     mesh = trimesh.Trimesh(verts, faces, process=False)
@@ -92,6 +116,9 @@ def prepare(verts: np.ndarray, faces: np.ndarray, max_faces: int, min_share: flo
         v, f = fs.simplify(np.asarray(mesh.vertices, np.float32), np.asarray(mesh.faces, np.int32),
                            target_reduction=1.0 - max_faces / len(mesh.faces))
         mesh = trimesh.Trimesh(v, f, process=False)
+    if smooth > 0:
+        mesh = trimesh.Trimesh(taubin(np.asarray(mesh.vertices), np.asarray(mesh.faces), smooth),
+                               mesh.faces, process=False)
     return (np.asarray(mesh.vertices, np.float32), np.asarray(mesh.faces, np.uint32),
             np.asarray(mesh.vertex_normals, np.float32))
 
@@ -103,8 +130,9 @@ def main() -> None:
     ap.add_argument("--center", type=int, default=0, help="Zellkern-ID als Mitte der Auswahl")
     ap.add_argument("--count", type=int, default=40, help="Anzahl Neuronen ohne --nuclei")
     ap.add_argument("--heroes", type=int, default=2, help="so viele der ersten Neuronen fein")
-    ap.add_argument("--hero-faces", type=int, default=150_000)
-    ap.add_argument("--faces", type=int, default=20_000, help="Dreiecke je uebrigem Neuron")
+    ap.add_argument("--hero-faces", type=int, default=60_000)
+    ap.add_argument("--faces", type=int, default=8_000, help="Dreiecke je uebrigem Neuron")
+    ap.add_argument("--smooth", type=int, default=10, help="Durchgaenge Glaettung (0 = aus)")
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--nucleus-cache", default="nucleus_neuron_svm.csv")
     ap.add_argument("--out", default="neurons.npz")
@@ -136,7 +164,7 @@ def main() -> None:
         if mesh is None:
             return None
         verts = np.asarray(mesh.vertices, np.float32) / 1000.0   # nm -> um
-        v, f, n = prepare(verts, np.asarray(mesh.faces), budget)
+        v, f, n = prepare(verts, np.asarray(mesh.faces), budget, smooth=args.smooth)
         print(f"  {nuc}: Segment {seg}, {len(mesh.faces)} -> {len(f)} Dreiecke"
               f"{' (Hero)' if hero else ''}, {time.time() - t:.1f} s", file=sys.stderr)
         return dict(nucleus=nuc, segment=seg, hero=hero, soma=nuclei[nuc][0] / 1000.0,
@@ -154,6 +182,7 @@ def main() -> None:
             cells.append(r)
 
     out = {
+        "mesh_version": np.array(MESH_VERSION),
         "nucleus": np.array([c["nucleus"] for c in cells], np.int64),
         "segment": np.array([c["segment"] for c in cells], np.uint64),
         "hero": np.array([c["hero"] for c in cells], bool),

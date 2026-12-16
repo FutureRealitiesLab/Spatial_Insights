@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Neuronen abstrakter, APK 1.261216.2 (2026-12-16)
+- Nach dem Brillentest (Netz zu dicht, Flimmern): `fetch_meshes.py` mit 60 000 Dreiecken je Hero und 8 000 je übrigem Neuron (vorher 150 000 / 20 000), zusammen 424 000 statt 1,06 Millionen. Danach Taubin-Glättung (eigene Umsetzung, `trimesh.smoothing.filter_taubin` verschob Punkte um Hunderte µm). `mesh_version` in `neurons.npz`, `send_neurons.py` weist auf alte Dateien hin.
+- 4-fache Kantenglättung (MSAA 3D) in `project.godot` gegen Flimmern dünner Linien. Gilt für alle Darstellungen; auf der Brille Bildrate prüfen.
+- APK `1.261216.2`.
+
 ### Versionsanzeige, HUD-Schrift (2026-12-16)
 - **Version an einer Stelle:** `application/config/version` in `project.godot`, `version/name` im Preset `Vive_LBE` leer (der Export nimmt die Projektversion, geprüft mit `aapt2`).
 - **Autoload `AppShell`** (`godot/app_shell.gd`, ohne Situs Core zu ändern): Version im Titel des Startbildschirms ("Spatial Insights 1.261216.2"), in VR nach dem Start 5 s mittig vor den Augen, dann 1 s ausblenden.
