@@ -22,19 +22,19 @@ Vertiefung zur [README](../README.md). Hier steht, wie echte Neuronen aus dem MI
 > - **Es leuchtet immer die ganze Zelle.** Gemessen wurde nur ein Wert pro Zelle, am Zellkörper, etwa 9-mal pro Sekunde. Wohin ein Signal in der Zelle läuft, zeigt die Messung nicht: Ein Nervenimpuls durchläuft die Zelle in wenigen Millisekunden, viel schneller als ein Messbild. Wandernde "Datenpakete" wären deshalb eine erfundene Veranschaulichung. Wir färben die ganze Zelle, weil sie als Ganzes gemessen wurde.
 > - **Der Unterschied zu einer Animation** liegt nicht im Aussehen, sondern darin, dass es stimmt: Es sind echte Zellen mit ihrer echten Form an ihrem echten Ort, und sie leuchten genau dann, wenn sie in der Messung aktiv waren. Man kann daran echte Dinge beobachten: Die meisten Zellen sind die meiste Zeit still, wenige sind sehr aktiv. Direkte Nachbarn verhalten sich oft verschieden. Manche Gruppen werden gemeinsam aktiv. Bei manchen Szenenwechseln im Film reagieren viele Zellen zugleich. Mit bloßem Auge ist das von Zufallsfarben schwer zu unterscheiden. Darum braucht die Darstellung eine Erklärung, und es hilft, einzelne Zellen hervorzuheben (siehe [Offen](#offen)).
 
-![40 koregistrierte Neuronen mit gemessener Aktivität, Blick aus der Nähe](img/neurons_calcium_near.png)
+![40 koregistrierte Neuronen mit gemessener Aktivität, Blick aus der Nähe](img/neurons_calcium_near.jpg)
 
 *40 Neuronen aus Sitzung 9, Scan 3, deren Calcium-Signal gemessen und deren Form im EM rekonstruiert wurde. Farbe: gemessene Aktivität (dF/F, Farbvorlage `hot`), Zeitpunkt 2:45 im Fenster ab Minute 10. Godot 4.7.1, Software-Rendering.*
 
 | 0:30 | 1:15 |
 |---|---|
-| ![viele Neuronen aktiv](img/neurons_calcium_t30.png) | ![wenige Neuronen aktiv](img/neurons_calcium_t75.png) |
+| ![viele Neuronen aktiv](img/neurons_calcium_t30.jpg) | ![wenige Neuronen aktiv](img/neurons_calcium_t75.jpg) |
 
-![Leinwand mit dem Film, den die Maus sah, hinter den Neuronen](img/neurons_film.png)
+![Leinwand mit dem Film, den die Maus sah, hinter den Neuronen](img/neurons_film.jpg)
 
 *Dahinter auf einer Leinwand der Film, den die Maus während der Messung sah, synchron zur Aktivität (Blick von vorn in den Raum).*
 
-![Synapsen als Kugeln zwischen den Neuronen](img/neurons_synapses.png)
+![Synapsen als Kugeln zwischen den Neuronen](img/neurons_synapses.jpg)
 
 *Die 27 Synapsen zwischen den 40 Neuronen als Kugeln. Ist die sendende Zelle aktiv, leuchten sie und werden größer (hier unten links orange).*
 
