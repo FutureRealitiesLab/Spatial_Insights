@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Neuronen in `main` (2026-12-16)
+- Branch `neuron` per Squash-Merge übernommen (ein Commit, ausführlicher Verlauf bleibt im Branch). Die Einträge darunter beschreiben die einzelnen Schritte.
+
 ### Rahmen im Simulations-Menü (2026-12-16)
 - Häkchen *Frame (bounding boxes, B)* im Simulations-Menü (`G`): blendet die Rahmen der Spatial Boxes für alle ein oder aus, gleicher Zustand wie Taste `B` und Knopf *Boxes*. Im Bild geprüft.
 

@@ -14,7 +14,8 @@ Stand 2026-12-11. Nur Offenes. Begründungen und Messwerte: [ARCHITECTURE.md](AR
 
 ## Tests auf Hardware
 
-- [ ] **Brillentest 2026-12-16, APK vom Branch `neuron`** (enthält `main`): MATLAB-Demos wie bisher, dazu Neuronen (`start_neurons.bat` am Server-PC, Godot zuerst starten): Bildrate bei etwa 1 Million Dreiecken, Film (Theora) und HTTP-Download auf Android, Firewall TCP 8765, Serveruhr (Overlay "Server clock"), Synapsen. Danach `neuron` in `main` zusammenführen.
+- [x] **Brillentest 2026-12-16 mit Neuronen** (APK 1.261216.1): lief. Netz zu dicht und flimmernd, HUD auseinandergelaufen. Behoben in APK 1.261216.2 (weniger Dreiecke, Glättung, MSAA, Monospace-Schrift), Squash-Merge in `main`.
+- [ ] **Neuronen auf der Brille nachtesten** (APK 1.261216.2): Flimmern und Bildrate mit MSAA, HUD-Schrift, Versionseinblendung, Synapsen, Film, Download per HTTP (Firewall TCP 8765), Serveruhr (Overlay "Server clock").
 - [ ] **Simulations-Menü (`G`)**: Verschieben, Drehen und Skalieren der Daten auf allen Brillen gleich, auch Late Join.
 
 - [ ] Messung mit 7 Brillen und `sim/frames_in_flight=2` wiederholen (ersetzt, Frames/s, Ack). Danach 8 Brillen.
