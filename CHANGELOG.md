@@ -4,6 +4,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Versionsanzeige, HUD-Schrift (2026-12-16)
+- **Version an einer Stelle:** `application/config/version` in `project.godot`, `version/name` im Preset `Vive_LBE` leer (der Export nimmt die Projektversion, geprüft mit `aapt2`).
+- **Autoload `AppShell`** (`godot/app_shell.gd`, ohne Situs Core zu ändern): Version im Titel des Startbildschirms ("Spatial Insights 1.261216.2"), in VR nach dem Start 5 s mittig vor den Augen, dann 1 s ausblenden.
+- **Controller-HUD mit mitgelieferter Monospace-Schrift** (`godot/fonts/DejaVuSansMono.ttf`, Lizenz daneben). Das HUD von Situs Core rechnet mit einem Zeichenraster; ohne Monospace-Systemschrift (z. B. auf der Brille) fiel Godot auf eine Proportionalschrift zurück, Rahmen und Zeilen liefen auseinander. Im Bild verglichen.
+
 ### APK 1.261216.1 vom Branch `neuron` (2026-12-16)
 - Erste APK mit Neuronen-Prototyp (Magics `N3m`, `N3a`, `N3s`, `N2v`, `U`), Serveruhr, HTTP-Download mit Cache, Simulations-Menü (`G`) und dem neuen Controller-HUD aus Situs Core. Für den Brillentest am 2026-12-16. Alle Brillen und der Server brauchen diesen Stand (neue RPCs der Serveruhr).
 - Gebaut in der Cloud-Sitzung mit Godot 4.7.2 (Linux), Export-Vorlagen 4.7.2, JDK 17, Android-SDK (Platform 36, Build-Tools 36.1.0), OpenXR-Vendors 5.1.0, gemeinsamer Debug-Schlüssel aus `tools/debug.keystore`.
