@@ -16,6 +16,8 @@ extends Node3D
 ## V 2q/3q<c> Pfeile mit exakter Laenge (c: 0 Farbe nach Betrag aus dem Verlauf, 1..9 feste Farbe)
 ## P 2p/3p<c> Partikel (c: 0 Farbe nach Geschwindigkeit aus dem Verlauf, 1..9 feste Farbe)
 ## P 2q/3q<c> Partikelvektoren (auch Strassen), wie V q
+## N 3m<k>    Neuronen-Meshes, N 3a<k> Aktivitaet je Neuron dazu, N 3s<k> Synapsen, N 2v<k> Film auf einer
+##            Leinwand, synchron zur Aktivitaet (Modul neuron_view.gd)
 ##
 ## Koordinaten wie in MATLAB (x, y, z); die Node `Plot` dreht sie so, dass z in
 ## Godot nach oben zeigt. Texturen sind [ny nx nz] (Breite ny, Hoehe nx) und werden roh aus dem
@@ -23,6 +25,8 @@ extends Node3D
 
 const Receiver := preload("res://udp_receiver.gd")
 const BoxOutline := preload("res://box_outline.gd")
+const NeuronView := preload("res://neuron_view.gd")
+const AssetLoader := preload("res://asset_loader.gd")
 
 @export var receiver_path: NodePath
 ## Betrachtervolumen in Metern: x, y (Bodenflaeche) und z (Hoehe). Die lange Seite
@@ -71,12 +75,20 @@ var preset_name: String = "rainbow"
 ## Feste Farben fuer Partikel und Pfeile (4. Magic-Zeichen 1..9).
 var palette: PackedColorArray = Colormaps.default_palette()
 var _gradient: Gradient   # derselbe Verlauf wie in `lut`, fuer Farbe nach Betrag (Zeichen 0)
+## Abspielzustand der Zeitreihen (N3a), vom Server: {anchor_ms, pos, speed, playing}.
+var playback: Dictionary = {}
+## Laedt grosse Frames per HTTP (Verweise U...), siehe asset_loader.gd.
+var assets: Node
 
 
 func _ready() -> void:
 	preset_name = Colormaps.NAMES[colormap]
 	set_gradient(Colormaps.preset(preset_name))
 	_arrow_mesh = _make_arrow_mesh()
+	assets = AssetLoader.new()
+	assets.name = "AssetLoader"
+	add_child(assets)
+	assets.loaded.connect(_on_asset_loaded)
 	_apply_layout()
 	var receiver := get_node_or_null(receiver_path)
 	if receiver:
@@ -207,8 +219,15 @@ func show_frame(magic: String, info: Dictionary, payload: PackedByteArray) -> vo
 	# Eine neue Session verwirft alle Ebenen.
 	if info.session_id != _session:
 		_clear()
+		if assets != null:
+			assets.cancel()
 		_session = info.session_id
 	current_magic = magic
+	# Verweis auf ein grosses Frame: per HTTP laden, angezeigt wird es danach.
+	if magic[0] == "U":
+		if assets != null:
+			assets.request(info, payload)
+		return
 
 	var box: Array = info.box
 	var origin := Vector3(box[0], box[2], box[4])
@@ -253,6 +272,8 @@ func show_frame(magic: String, info: Dictionary, payload: PackedByteArray) -> vo
 			ok = _particles(layer, rebuild, magic, info, payload)
 		"C":
 			ok = _cellular(layer, rebuild, magic, info, payload)
+		"N":
+			ok = _neurons(layer, rebuild, magic, info, payload)
 	if not ok:
 		push_warning("Keine Darstellung fuer Magic %s." % magic)
 		layer.root.queue_free()
@@ -275,6 +296,76 @@ func _clear() -> void:
 	for layer: Dictionary in layers.values():
 		layer.root.queue_free()
 	layers.clear()
+
+
+# ---- Neuronen (Modul neuron_view.gd) --------------------------------------------
+
+func _neurons(layer: Dictionary, rebuild: bool, magic: String, info: Dictionary, payload: PackedByteArray) -> bool:
+	var k := magic[3]
+	match magic.substr(1, 2):
+		"3m":
+			# Ein Mesh kommt meist nur einmal; bei erneutem Empfang (Replay) ersetzen.
+			if layer.has("neuron_inst"):
+				(layer.neuron_inst as Node).queue_free()
+				layer.mats.erase(layer.neuron_mat)
+			if not NeuronView.build_mesh(layer, info, payload):
+				return false
+			_apply_colors(layer.neuron_mat)
+			NeuronView.link(layer, layers.get("N3a" + k, {}))
+		"3s":
+			if not NeuronView.build_synapses(layer, info, payload):
+				return false
+			_apply_colors(layer.neuron_mat)
+			NeuronView.link(layer, layers.get("N3a" + k, {}))
+			if rebuild:
+				(layer.frame as Node3D).visible = false   # Rahmen zeigt schon das Mesh
+				layer.erase("frame")
+		"2v":
+			if not NeuronView.build_video(layer, magic, info, payload):
+				return false
+			if rebuild:
+				layer.video_start_ms = SimulationRelay.server_time_ms()
+				(layer.frame as Node3D).visible = false
+				layer.erase("frame")
+		"3a":
+			if not NeuronView.set_activity(layer, info, payload):
+				return false
+			if rebuild:
+				layer.act_start_ms = SimulationRelay.server_time_ms()
+				(layer.frame as Node3D).visible = false   # Rahmen zeigt schon das Mesh
+				layer.erase("frame")
+			NeuronView.link(layers.get("N3m" + k, {}), layer)
+			NeuronView.link(layers.get("N3s" + k, {}), layer)
+		_:
+			return false
+	return true
+
+
+func _on_asset_loaded(magic: String, info: Dictionary, payload: PackedByteArray) -> void:
+	if info.session_id == _session:
+		show_frame(magic, info, payload)
+
+
+func set_playback(value: Dictionary) -> void:
+	playback = value
+
+
+func _process(_delta: float) -> void:
+	for layer: Dictionary in layers.values():
+		if layer.has("video_player"):
+			var act_of: Dictionary = layers.get("N3a" + (layer.magic as String)[3], {})
+			var duration := 0.0
+			var start_ms: float = layer.video_start_ms
+			if act_of.has("act") and act_of.act.steps > 1 and act_of.act.fps > 0.0:
+				duration = act_of.act.steps / act_of.act.fps
+				start_ms = act_of.act_start_ms
+			NeuronView.sync_video(layer, playback, start_ms, duration)
+		if not layer.has("neuron_mat"):
+			continue
+		var act_layer: Dictionary = layers.get("N3a" + (layer.magic as String)[3], {})
+		if act_layer.has("act"):
+			(layer.neuron_mat as ShaderMaterial).set_shader_parameter("act_frame",
+					NeuronView.frame_at(playback, act_layer.act, act_layer.act_start_ms))
 
 
 # ---- Skalarfelder und Automaten -----------------------------------------------

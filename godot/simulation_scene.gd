@@ -38,6 +38,7 @@ func _ready() -> void:
 	SimulationRelay.attach()
 	SimulationRelay.frame_received.connect(
 			func(_m: String, _i: Dictionary, _p: PackedByteArray) -> void: _last_frame_ms = Time.get_ticks_msec())
+	SimulationRelay.frame_received.connect(_on_frame_for_playback)
 	SimulationRelay.replay()
 	_build_direct_hint()
 	_build_freeze_ui()
@@ -79,7 +80,8 @@ func _process(_delta: float) -> void:
 ## Rahmen der Spatial Boxes fuer alle ein oder aus, Taste C loescht den aktuellen letzten Frame
 ## fuer alle, Taste R schaltet die Farbskala fuer alle weiter, M zeigt das Farbmenue,
 ## T das Raum-Menue (Raum samt Daten verschieben und drehen), G das Simulations-Menue (nur die
-## Daten im Raum verschieben, drehen und skalieren).
+## Daten im Raum verschieben, drehen und skalieren). P startet oder haelt die Zeitreihen (N3a)
+## fuer alle an, [ und ] springen 10 s zurueck bzw. vor.
 ## Die Leertaste ist fuer den Boost-Sprung
 ## der PC-Spieler reserviert.
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -99,6 +101,44 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_toggle_room_panel()
 			KEY_G:
 				_toggle_sim_panel()
+			KEY_P:
+				_set_playback(not bool(_playback().get("playing", true)), 0.0)
+			KEY_BRACKETLEFT:
+				_set_playback(bool(_playback().get("playing", true)), -10.0)
+			KEY_BRACKETRIGHT:
+				_set_playback(bool(_playback().get("playing", true)), 10.0)
+
+
+# ---- Abspielen der Zeitreihen (N3a) ------------------------------------------
+
+var _playback_session: int = -1
+
+
+func _playback() -> Dictionary:
+	return SimulationRelay.view_settings.get("playback", {})
+
+
+## Neue Zeitreihe (neue Session): fuer alle von vorn abspielen (nur Server und Direkt-Instanz).
+func _on_frame_for_playback(magic: String, info: Dictionary, _p: PackedByteArray) -> void:
+	if not magic.begins_with("N3a") or int(info.dims[0]) <= 1:
+		return
+	if int(info.session_id) == _playback_session:
+		return
+	_playback_session = int(info.session_id)
+	SimulationRelay.set_view_setting("playback", {"anchor_ms": SimulationRelay.server_time_ms(),
+			"pos": 0.0, "speed": 1.0, "playing": true})
+
+
+## Abspielen ein/aus und um `seek_s` springen. Die Position wird auf jetzt neu verankert.
+func _set_playback(playing: bool, seek_s: float) -> void:
+	var p := _playback()
+	var now_ms := SimulationRelay.server_time_ms()
+	var pos: float = float(p.get("pos", 0.0))
+	if bool(p.get("playing", true)) and p.has("anchor_ms"):
+		var anchor: float = float(p.anchor_ms)
+		pos += (now_ms - anchor) / 1000.0 * float(p.get("speed", 1.0))
+	SimulationRelay.set_view_setting("playback", {"anchor_ms": now_ms, "pos": maxf(0.0, pos + seek_s),
+			"speed": float(p.get("speed", 1.0)), "playing": playing})
 
 
 ## "FREEZE" mittig auf den vier Seitenflaechen des Raums (ca. 1 m breit, ohne Drehung, von
@@ -189,6 +229,8 @@ func _on_view_setting_changed(key: String, value: Variant) -> void:
 				_sim_panel.show_frame(bool(value))
 		"gradient":
 			$Plot/View.set_gradient(value)
+		"playback":
+			$Plot/View.set_playback(value)
 		"sim_offset", "sim_yaw", "sim_scale":
 			var sim_offset: Vector3 = SimulationRelay.view_settings.get("sim_offset", Vector3.ZERO)
 			var sim_yaw: float = float(SimulationRelay.view_settings.get("sim_yaw", 0.0))

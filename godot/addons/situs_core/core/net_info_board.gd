@@ -51,7 +51,9 @@ func _update() -> void:
 	else:
 		lines.append("Connecting ...")
 
-	if GameState.mode == GameState.Mode.FPS:
+	if not SitusSettings.get_standalone_enabled():
+		pass   # Standalone abgeschaltet: kein Hinweis
+	elif GameState.mode == GameState.Mode.FPS:
 		lines.append("")
 		lines.append("On PC: press Q/E for %s" % SitusSettings.get_standalone_label())
 	elif GameState.mode == GameState.Mode.XR:

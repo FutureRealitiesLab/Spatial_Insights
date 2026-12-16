@@ -53,7 +53,7 @@ end
 
 ## Magics und Eingabeformate
 
-Das Protokoll ist typisiert. Der vierstellige Magic wählt Datenformat **und** Darstellung. Stelle 1 Datentyp (S Skalar, V Vektor, C Zellularautomat, P Partikel, T reserviert), Stelle 2 Dimension (2 oder 3), Stelle 3 Darstellung (`s` Fläche oder Schnitte, `v` Volumen, `p` Punkte, `q` Pfeile), Stelle 4 eine Zusatzziffer.
+Das Protokoll ist typisiert. Der vierstellige Magic wählt Datenformat **und** Darstellung. Stelle 1 Datentyp (S Skalar, V Vektor, C Zellularautomat, P Partikel, N Neuronen, T reserviert), Stelle 2 Dimension (2 oder 3), Stelle 3 Darstellung (`s` Fläche oder Schnitte, `v` Volumen, `p` Punkte, `q` Pfeile), Stelle 4 eine Zusatzziffer.
 
 | `magic` | Darstellung | MATLAB-Eingabe |
 |---|---|---|
@@ -64,6 +64,7 @@ Das Protokoll ist typisiert. Der vierstellige Magic wählt Datenformat **und** D
 | `V2q<c>` / `V3q<c>` | Pfeile mit exakter Länge (`c`=0 Farbe nach Betrag, 1..9 feste Farbe) | wie `V2p` |
 | `P2p<c>` / `P3p<c>` | Partikel (`c`=0 Farbe nach Geschwindigkeit, 1..9 feste Farbe) | `[N nd]` oder `[N 2*nd]` mit Geschwindigkeit |
 | `P2q<c>` / `P3q<c>` | Partikelvektoren (auch Straßen), Verschiebung in Box-Einheiten | `[N 2*nd]` |
+| `N3m<k>` / `N3a<k>` | Neuronen-Meshes bzw. Aktivität je Neuron (Zeitreihe oder live) | bisher nur Python-Sender, siehe [NEURONS.md](NEURONS.md) |
 | `T...` | reserviert (Verkehr) | nicht umgesetzt |
 
 ## Regeln für Daten

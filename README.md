@@ -67,6 +67,8 @@ Spatial_Insights/
 │   ├── INSTALL.md               Rechner einrichten, Export, Firewall
 │   ├── MATLAB.md                Senden, Magics, Demos, udpDemo
 │   ├── VIEWER.md                Godot: Pipeline, Bedienung, Settings
+│   ├── NEURONS.md               Neuronen aus MICrONS (Prototyp)
+│   ├── MAGICS_N.md              Neue Magics N3m, N3a, N3s, N2v (für MATLAB)
 │   ├── ARCHITECTURE.md          Entscheidungen, Bandbreite, Messungen
 │   ├── UDP_EMPFANG.md           Vorschlag: UDP-Empfang in eigenem Thread
 │   ├── plan.md                  offene Aufgaben
@@ -80,6 +82,7 @@ Spatial_Insights/
 │   ├── simulation_relay.gd         Autoload: Quelle der Frames, Rollen
 │   ├── udp_receiver.gd             UDP-Empfang, Chunk-Zusammenbau
 │   ├── scene_view.gd               Darstellung je Magic
+│   ├── neuron_view.gd, neuron.gdshader   Modul Neuronen (N3m, N3a)
 │   ├── *.gdshader, colormap.gdshaderinc   Feld-Shader und Farbtabelle
 │   ├── colormaps.gd, color_panel.gd       Farbvorlagen und Farbmenü
 │   ├── box_outline.gd, debug_overlay.gd   Rahmen, Overlay (F3)
@@ -88,6 +91,8 @@ Spatial_Insights/
 │   ├── modul_data_channel/         Datenkanal Server zu Clients
 │   └── addons/situs_core/          Situs Core (git subtree, nicht ändern)
 └── tools/
+    ├── microns/                 Python: MICrONS-Neuronen holen und senden, GLB senden
+    ├── matlab/                  MATLAB: Pakete der neuen Magics bauen, Beispiel
     ├── setup_android.ps1        richtet einen Rechner für den APK-Export ein
     └── debug.keystore           gemeinsamer Debug-Schlüssel (alle Rechner signieren gleich)
 
@@ -128,6 +133,7 @@ Ein vierstelliger Magic wählt Datenformat und Darstellung: Datentyp (`S` Skalar
 | `S3v<a>`, `C3v<a>` | Volumen mit Deckkraft `a` | `[ny nx nz]` |
 | `V2p/V3p`, `V2q/V3q` | Gitterpunkte bzw. Pfeile | `[ny nx nz 2/3]` |
 | `P2p/P3p`, `P2q/P3q` | Partikel bzw. Partikelvektoren | `[N nd]` oder `[N 2*nd]` |
+| `N3m<k>`, `N3a<k>`, `N3s<k>`, `N2v<k>` | Formen vieler Objekte, ein Wert je Objekt (live oder Zeitreihe), leuchtende Punkte, Film. Prototyp | `tools/matlab/siN3*.m`, [docs/MAGICS_N.md](docs/MAGICS_N.md), Neuronen: [docs/NEURONS.md](docs/NEURONS.md) |
 
 Felder (S, C) laufen über Shader auf der GPU, Punkte, Partikel und Pfeile (V, P) über `MultiMesh`-Instanzen. Alle Details, Achsen, Wertebereich, Spatial Box: [docs/MATLAB.md](docs/MATLAB.md). Pipeline je Magic: [docs/VIEWER.md](docs/VIEWER.md#visualisierungspipeline-je-magic).
 
@@ -162,6 +168,8 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 | [docs/INSTALL.md](docs/INSTALL.md) | Rechner einrichten, Firewall, APK-Export, PC-Start |
 | [docs/MATLAB.md](docs/MATLAB.md) | Senden, Magics, Paketformat, 16 Demos, `udpDemo`, `mycel3d` |
 | [docs/VIEWER.md](docs/VIEWER.md) | Godot-Pipeline, Rollen, Bedienung, Settings, Tests |
+| [docs/NEURONS.md](docs/NEURONS.md) | Neuronen aus MICrONS, Calcium-Aktivität abspielen (Prototyp) |
+| [docs/MAGICS_N.md](docs/MAGICS_N.md) | Neue Magics N3m, N3a, N3s, N2v: Formate, MATLAB-Funktionen, Beispiele |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Warum so gebaut, Bandbreite, Messungen |
 | [docs/UDP_EMPFANG.md](docs/UDP_EMPFANG.md) | Vorschlag: UDP-Empfang in eigenem Thread (Problem, Lösung, Risiken) |
 | [docs/plan.md](docs/plan.md) | offene Aufgaben |
@@ -173,6 +181,6 @@ Vollständig, mit Settings und Raumrotation: [docs/VIEWER.md](docs/VIEWER.md#bed
 
 ## Stand
 
-Godot 4.7, GL-Compatibility-Renderer (PC und Brille), Situs Core als Host, letzte APK 1.261209.8. Drei bis sieben Brillen getestet, Messung mit 7 Brillen am Kabel: 15,8 von 16,9 Frames/s je Brille bei 3,4 MB/s. Phase 1 (Interface am Controller, Super Jump nur nach Freischalten, kollaboratives Sketching, Serversuche ohne feste IP, Clear am Server) ist umgesetzt und in Brillentests mit einer Brille nachgebessert. Neu seit der letzten APK: Simulations-Menü (`G`, Daten im Raum verschieben, drehen, skalieren). Offen: Test mit mehreren Brillen, Messungen mit 8 Brillen und zwei Frames in Flight, PC-Versionen, Buffer-File (Offline-Wiedergabe), Greifen der Simulationskörper. Siehe [docs/plan.md](docs/plan.md).
+Godot 4.7, GL-Compatibility-Renderer (PC und Brille), Situs Core als Host, letzte APK 1.261216.2. Drei bis sieben Brillen getestet, Messung mit 7 Brillen am Kabel: 15,8 von 16,9 Frames/s je Brille bei 3,4 MB/s. Phase 1 (Interface am Controller, Super Jump nur nach Freischalten, kollaboratives Sketching, Serversuche ohne feste IP, Clear am Server) ist umgesetzt und in Brillentests mit einer Brille nachgebessert. Simulations-Menü (`G`): Daten im Raum verschieben, drehen, skalieren, Rahmen ein und aus. Offen: Test mit mehreren Brillen, Messungen mit 8 Brillen und zwei Frames in Flight, PC-Versionen, Buffer-File (Offline-Wiedergabe), Greifen der Simulationskörper. Siehe [docs/plan.md](docs/plan.md).
 
-**Branch `neuron`** (Prototyp, noch nicht in `main`): echte Neuronen aus dem MICrONS-Datensatz mit gemessener Calcium-Aktivität, Film und Synapsen, neue Magics `N3m`, `N3a`, `N3s`, `N2v` (auch aus MATLAB nutzbar), große Dateien per HTTP, gemeinsame Serveruhr. Brillentest am 2026-12-16, danach Zusammenführen. Doku dort: `docs/NEURONS.md`, `docs/MAGICS_N.md`.
+**Neuronen (Prototyp, seit 2026-12-16 in `main`):** echte Neuronen aus dem MICrONS-Datensatz mit gemessener Calcium-Aktivität, Film und Synapsen, neue Magics `N3m`, `N3a`, `N3s`, `N2v` (auch aus MATLAB nutzbar), große Dateien per HTTP, gemeinsame Serveruhr. Starten: Godot (F5, SERVER), dann `tools/microns/start_neurons.bat`. Doku: [docs/NEURONS.md](docs/NEURONS.md), [docs/MAGICS_N.md](docs/MAGICS_N.md). Letzte APK `1.261216.2`, erster Brillentest am 2026-12-16 (lief, danach Netz ausgedünnt und HUD-Schrift korrigiert).

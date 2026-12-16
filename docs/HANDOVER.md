@@ -36,11 +36,11 @@ Beide Repos liegen nebeneinander, z. B. `Documents\GitHub\Spatial_Insights` und 
 | Branch | Inhalt |
 |---|---|
 | `main` | Stand der Anwendung, daraus werden die APKs gebaut |
-| `neuron` | Prototyp Neuronen (MICrONS), neue Magics, HTTP-Übertragung, Serveruhr. Enthält `main`. Brillentest 2026-12-16, danach in `main` zusammenführen. Daten erzeugen: `tools/microns/start_neurons.bat` (Erklärung in `docs/NEURONS.md` auf dem Branch) |
+| `neuron` | ausführlicher Verlauf des Neuronen-Prototyps. Am 2026-12-16 per Squash-Merge in `main` übernommen, kann bleiben oder gelöscht werden. Weiterarbeit in `main` |
 | `claude/admiring-maxwell-khfx2g` | alter Name von `neuron`, vollständig enthalten, kann gelöscht werden |
 | `claude/festive-thompson-fy4md0` | veraltet (1.11., alte Git-Historie, altes MATLAB-Protokoll), kann gelöscht werden |
 
-Nach dem Wechsel von `neuron` auf `main` bleiben `tools/microns/venv/` und die erzeugten Daten als nicht verwaltete Dateien liegen. Die oberste `.gitignore` schließt sie in beiden Branches aus. Nicht committen.
+`tools/microns/venv/` und die mit `start_neurons.bat` erzeugten Daten (`*.npz`, `*.npy`, `*.ogv`, ...) liegen nur lokal, die oberste `.gitignore` schließt sie aus. Nicht committen. Zum Weitergeben an einen anderen Rechner: HTW-Cloud (siehe `docs/NEURONS.md`).
 
 ## Neuer Rechner in 10 Schritten
 

@@ -4,8 +4,8 @@ extends XROrigin3D
 ## xr_player.gd – Lokaler XR-Spieler (Focus Vision / Quest / OpenXR).
 ##
 ## Beide Controller gleichwertig:
-##   Primary   (A / X)  → Standalone-Modus aktivieren
-##   Secondary (B / Y)  → nächste Szene
+##   Trigger            → Standalone-Modus aktivieren (nur mit Setting standalone/enabled, ohne Server)
+##   Secondary (B / Y)  → nächste Szene (nur im Standalone-Modus)
 ##   Thumbstick Y       → Vor/Zurück-Bewegung (beide Controller, max-Betrag gewinnt)
 ##   Thumbstick X       → Links/Rechts-Rotation (beide Controller, max-Betrag gewinnt)
 
@@ -70,6 +70,8 @@ var _srv_done: bool = false         # Wechsel schon ausgelöst: Loslassen änder
 var _frame_time: float = 0.0        # geglättete Frame-Dauer für die FPS-Anzeige
 var _fps_timer: float = 0.0
 var _hand_color: Color = Color(0, 0, 0, 0)
+var _status_override: String = ""   # Projektstatus im HUD (z. B. "frozen"), leer = Verbindung
+var _status_shown: String = ""
 var _stick_l: Vector2 = Vector2.ZERO
 var _stick_r: Vector2 = Vector2.ZERO
 
@@ -102,31 +104,100 @@ func _ready() -> void:
 	_jump_unlocked = not SitusSettings.get_jump_requires_activation()
 	for hand_name in ["LeftHand", "RightHand"]:
 		if has_node(hand_name):
-			# Schild liegt als Node "Hud" in der Szene (xr_player.tscn), dort im 3D-Editor einstellbar
+			# Interface liegt als Node "Hud" in der Szene (xr_player.tscn), dort im 3D-Editor einstellbar
 			var hud := get_node_or_null(hand_name + "/Hud")
-			if hud == null:
+			if hud == null or not hud.has_method("set_field"):
 				hud = HandHud.new()
+				hud.grow_left = hand_name == "RightHand"
 				get_node(hand_name).add_child(hud)
 			_huds.append(hud)
-	set_hud_entry("fps", "FPS -")   # zuerst gesetzt, steht oben
-	set_hud_entry("color", "Y/B: new color")
+	for hud in _huds:
+		hud.set_hint("passthrough", "hold [Grip]")
+		hud.set_hint("server", "hold [Y/B]")
 	NetworkManager.servers_changed.connect(_update_server_hud)
 	NetworkManager.client_connected.connect(_update_server_hud)
 	_update_server_hud()
+	_update_status_hud()
 	_update_passthrough_hud()
 	var sketch := get_node_or_null("/root/SketchManager")   # optionales Modul modul_sketch
 	if sketch != null:
 		for hand_name in ["LeftHand", "RightHand"]:
 			if has_node(hand_name):
 				sketch.attach_hand(get_node(hand_name), self)
-	if SitusSettings.get_jump_enabled():
-		_update_jump_hud()
+	_update_jump_hud()
 
 
-## Eintrag in den HUDs beider Controller setzen (leerer Text entfernt ihn); für Projekte.
+# ══════════════════════════════════════════════════════════════════
+#  Interface an den Controllern (hand_hud.gd, beide Hände zeigen dasselbe)
+# ══════════════════════════════════════════════════════════════════
+
+## Feld setzen: "magic" (Projekt), "brush" (modul_sketch). Leer = Feld leer.
+func set_hud_field(key: String, text: String) -> void:
+	for hud in _huds:
+		hud.set_field(key, text)
+
+
+## Meldung ins Display (verschwindet nach 4 s).
+func hud_log(text: String) -> void:
+	for hud in _huds:
+		hud.log_message(text)
+
+
+## Warnung (rot) ins Display, bleibt bis leerer Text.
+func set_hud_warning(key: String, text: String) -> void:
+	for hud in _huds:
+		hud.set_warning(key, text)
+
+
+## Hinweis (weiß) ins Display nach den Warnungen, bleibt bis leerer Text.
+func set_hud_note(key: String, text: String) -> void:
+	for hud in _huds:
+		hud.set_note(key, text)
+
+
+## Status vom Projekt (z. B. "frozen"); leer = wieder der Verbindungsstatus.
+func set_hud_status(text: String) -> void:
+	_status_override = text
+	_update_status_hud()
+
+
+## Alt (freie Einträge): bekannte Felder setzen, anderes als Meldung. Neu: set_hud_field.
 func set_hud_entry(key: String, text: String) -> void:
 	for hud in _huds:
 		hud.set_entry(key, text)
+
+
+## Status im HUD: Projektstatus, sonst connected, searching, offline (solo = Standalone).
+## Übergänge erscheinen als Meldung im Display.
+func _update_status_hud() -> void:
+	var connected := NetworkManager.client_connected_flag
+	var s := _status_override
+	if s.is_empty():
+		if connected:
+			s = "connected"
+		elif SceneManager.standalone_mode:
+			s = "solo"
+		elif SitusSettings.get_discovery() or NetworkManager.searching:
+			s = "searching"
+		else:
+			s = "offline"
+	if s == _status_shown:
+		return
+	var was_connected := _status_shown == "connected"
+	if _status_override.is_empty() and s == "connected" and not _status_shown.is_empty():
+		hud_log("connected: %s" % _current_server_label())
+	elif was_connected and not connected:
+		hud_log("connection lost")
+	_status_shown = s
+	set_hud_field("status", s)
+
+
+## Name des verbundenen Servers, ohne Namen die IP.
+func _current_server_label() -> String:
+	for srv: Dictionary in NetworkManager.server_list():
+		if srv.ip == NetworkManager.server_ip:
+			return srv.ip if str(srv.name).is_empty() else str(srv.name)
+	return NetworkManager.server_ip
 
 
 ## Geglättete Bildrate im HUD (gleitender Mittelwert über etwa eine halbe Sekunde).
@@ -137,13 +208,15 @@ func _update_fps(delta: float) -> void:
 	_fps_timer -= delta
 	if _fps_timer <= 0.0:
 		_fps_timer = 0.25
-		set_hud_entry("fps", "FPS %d  (%.1f ms)" % [roundi(1.0 / _frame_time), _frame_time * 1000.0])
+		set_hud_field("fps", str(roundi(1.0 / _frame_time)))
+		_update_status_hud()
 
 
 ## Trigger ohne Server aktiviert den Standalone-Modus, Y/B schaltet dort die Szene weiter.
 func _on_button(button_name: String) -> void:
 	# Standalone nur per Trigger und ohne Server-Verbindung (nicht schon beim Auflegen eines Daumens)
-	if button_name == "trigger_click" and not NetworkManager.client_connected_flag and not SceneManager.standalone_mode:
+	if button_name == "trigger_click" and SitusSettings.get_standalone_enabled() \
+			and not NetworkManager.client_connected_flag and not SceneManager.standalone_mode:
 		SceneManager.activate_standalone()
 	# Secondary Button (B/Y) → nächste Szene (nur im Standalone-Modus; im Multiplayer steuert der Server)
 	if button_name == "by_button" and SceneManager.standalone_mode:
@@ -178,26 +251,30 @@ func _update_server_hold(delta: float) -> void:
 		var ctrl := get_node_or_null("LeftHand" if _srv_hand == 0 else "RightHand") as XRController3D
 		if ctrl != null:
 			ctrl.trigger_haptic_pulse("haptic", 0.0, 0.7, 0.2, 0.0)
+		hud_log("switching server …")
 		NetworkManager.switch_to_next_server()
 	_update_server_hud()
 
 
-## Serverzeile im HUD beider Controller: alle gefundenen Server, der aktuelle in [Klammern]
-## mit Stern, darunter während des Haltens der Fortschrittsbalken.
+## Server-Slots im HUD: Name (sonst IP), der verbundene hervorgehoben. Während Y/B gehalten
+## wird, zeigt die Kopfzeile den Haltebalken statt "hold [Y/B]".
 func _update_server_hud() -> void:
 	if _huds.is_empty():
 		return
 	var list: Array = NetworkManager.server_list()
-	var parts: PackedStringArray = []
-	for s: Dictionary in list:
-		var label: String = s.ip if s.name.is_empty() else "%s %s" % [s.name, s.ip]
-		parts.append("[*%s]" % label if s.ip == NetworkManager.server_ip and NetworkManager.client_connected_flag \
-				else "[%s]" % label)
-	var text := "Server (hold Y/B to select):\n" + (" ".join(parts) if not parts.is_empty() else "searching ...")
+	var names := PackedStringArray()
+	var current := -1
+	for i in list.size():
+		var srv: Dictionary = list[i]
+		names.append(srv.ip if str(srv.name).is_empty() else str(srv.name))
+		if srv.ip == NetworkManager.server_ip and NetworkManager.client_connected_flag:
+			current = i
+	var t := -1.0
 	if _srv_hand >= 0 and not _srv_done and _srv_time > 0.25 and list.size() > 1:
-		var filled := clampi(int(_srv_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
-		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
-	set_hud_entry("server", text)
+		t = clampf(_srv_time / SitusSettings.get_jump_hold(), 0.0, 1.0)
+	for hud in _huds:
+		hud.set_servers(names, current)
+		hud.set_progress("server", t)
 
 
 ## Long-Press-Logik: lange halten schaltet den Super Jump ein oder aus.
@@ -241,29 +318,34 @@ func _update_jump_hold(delta: float) -> void:
 	_update_jump_hud()
 
 
-## Schreibt Zustand, Bedienhinweis, Fortschrittsbalken und rote Warnung in die HUDs.
+## Super Jump im HUD: Zustand (active, inactive, blocked bei Passthrough, disabled), Tastenhinweis
+## bzw. Haltebalken, und solange er an ist Warnung und Hinweis im Display.
 func _update_jump_hud() -> void:
 	if _huds.is_empty():
 		return
+	var enabled := SitusSettings.get_jump_enabled()
 	var button := SitusSettings.get_jump_button()
 	if button.begins_with("by_"):
 		button = "Y/B"
 	elif button.begins_with("ax_"):
 		button = "X/A"
-	var text := "SUPER JUMP  ON\ntap %s to jump, hold to turn off" % button if _jump_unlocked \
-			else "SUPER JUMP  off\nhold %s to activate" % button
-	if _pt_on:
-		text = "SUPER JUMP  blocked\n(passthrough is on)"   # im durchsichtigen Raum nicht springen
-	# Fortschrittsbalken, sobald klar ist, dass es kein kurzes Tippen ist
+	var hint := "hold [%s]" % button if enabled and SitusSettings.get_jump_requires_activation() else ""
+	var state: HandHud.Toggle = HandHud.Toggle.ON if _jump_unlocked else HandHud.Toggle.OFF
+	if not enabled:
+		state = HandHud.Toggle.DISABLED
+	elif _pt_on:
+		state = HandHud.Toggle.BLOCKED   # im durchsichtigen Raum nicht springen
+	# Haltebalken, sobald klar ist, dass es kein kurzes Tippen ist
+	var t := -1.0
 	if _hold_hand >= 0 and _hold_time > 0.25:
-		var filled := clampi(int(_hold_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
-		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
-	set_hud_entry("jump", text)
-	var warning := ""
-	if _jump_unlocked and not _pt_on:
-		warning = "WARNING: Super Jump \nmay cause dizziness\nor fear of heights.\nCrouch, then jump."
+		t = clampf(_hold_time / SitusSettings.get_jump_hold(), 0.0, 1.0)
+	var active := state == HandHud.Toggle.ON
 	for hud in _huds:
-		hud.set_warning(warning)
+		hud.set_hint("jump", hint)
+		hud.set_toggle("jump", state)
+		hud.set_progress("jump", t)
+		hud.set_warning("jump", "Super Jump: risk of dizziness!" if active else "")
+		hud.set_note("jump", "crouch and jump for super jump" if active else "")
 
 
 ## Zeigt Hand, Aktionsname der Taste und das aktive Controller-Profil (OpenXR) im Blickfeld.
@@ -368,6 +450,8 @@ func _update_hand_visuals(delta: float) -> void:
 		_hand_mat.albedo_color = color
 		_hand_mat.roughness = 0.5
 		_flash_on = [true, true]  # Material neu setzen (siehe unten)
+		for hud in _huds:
+			hud.set_color(color)   # Farbfläche COLOR im HUD
 	for i in 2:
 		var ctrl := get_node_or_null("LeftHand" if i == 0 else "RightHand") as XRController3D
 		if ctrl == null:
@@ -528,6 +612,7 @@ func _set_passthrough(on: bool) -> void:
 	var xr := XRServer.find_interface("OpenXR")
 	if xr == null:
 		_pt_msg = "no OpenXR"
+		hud_log("passthrough: no OpenXR")
 		return
 	if on:
 		var modes: Array = xr.get_supported_environment_blend_modes()
@@ -539,6 +624,7 @@ func _set_passthrough(on: bool) -> void:
 		if mode < 0:
 			_pt_msg = "not supported (modes %s)" % str(modes)
 			print("[XRPlayer] Passthrough nicht unterstützt, Modi: ", modes)
+			hud_log("passthrough not supported %s" % str(modes))
 			return
 		xr.environment_blend_mode = mode as XRInterface.EnvironmentBlendMode
 		get_viewport().transparent_bg = true
@@ -551,6 +637,7 @@ func _set_passthrough(on: bool) -> void:
 	_pt_scan = 0.0
 	_apply_passthrough_envs(on)
 	_update_jump_hud()   # Super Jump ist bei Passthrough gesperrt
+	hud_log("passthrough on (%s)" % _pt_msg if on else "passthrough off")
 	print("[XRPlayer] Passthrough %s (%s)" % ["an" if on else "aus", _pt_msg])
 
 
@@ -571,12 +658,11 @@ func _apply_passthrough_envs(on: bool) -> void:
 		_pt_envs.clear()
 
 
-## HUD-Zeile: Zustand, Bedienhinweis und Fortschrittsbalken beim Halten.
+## Passthrough im HUD: Indikator, beim Halten der Haltebalken statt "hold [Grip]".
 func _update_passthrough_hud() -> void:
-	var text := "PASSTHROUGH  %s\nhold grip to turn %s" % ["ON" if _pt_on else "off", "off" if _pt_on else "on"]
-	if not _pt_msg.is_empty() and not _pt_on:
-		text += "\n" + _pt_msg
+	var t := -1.0
 	if _pt_hand >= 0 and not _pt_done and _pt_time > 0.25:
-		var filled := clampi(int(_pt_time / SitusSettings.get_jump_hold() * 10.0), 0, 10)
-		text += "\n[" + "#".repeat(filled) + "-".repeat(10 - filled) + "]"
-	set_hud_entry("passthrough", text)
+		t = clampf(_pt_time / SitusSettings.get_jump_hold(), 0.0, 1.0)
+	for hud in _huds:
+		hud.set_toggle("passthrough", HandHud.Toggle.ON if _pt_on else HandHud.Toggle.OFF)
+		hud.set_progress("passthrough", t)
