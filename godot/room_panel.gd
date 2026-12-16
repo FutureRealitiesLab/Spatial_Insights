@@ -9,6 +9,8 @@ extends PanelContainer
 ## an alle Clients verteilt.
 
 signal changed(offset: Vector3, yaw_deg: float, scale: float)
+## Nur mit with_scale: Haekchen "Frame" (Rahmen der Spatial Boxes, wie Taste B).
+signal frame_toggled(on: bool)
 
 const MOVE_STEP := 0.1
 const YAW_STEP := 5.0
@@ -20,6 +22,7 @@ var title_text := "Room transform (floor, frame and data)"
 var with_scale := false
 
 var _fields: Array[SpinBox] = []   # x, y, z, yaw, (scale)
+var _frame_box: CheckBox = null
 
 
 func _ready() -> void:
@@ -40,6 +43,12 @@ func _ready() -> void:
 	if with_scale:
 		_row(box, "Scale", SCALE_STEP, 0.05, 20.0)
 		_fields[4].set_value_no_signal(1.0)
+		_frame_box = CheckBox.new()
+		_frame_box.text = "Frame (bounding boxes, B)"
+		_frame_box.button_pressed = true
+		_frame_box.focus_mode = Control.FOCUS_NONE
+		_frame_box.toggled.connect(func(on: bool) -> void: frame_toggled.emit(on))
+		box.add_child(_frame_box)
 	var reset := Button.new()
 	reset.text = "Reset"
 	reset.focus_mode = Control.FOCUS_NONE
@@ -97,3 +106,9 @@ func show_values(offset: Vector3, yaw_deg: float, scale: float = 1.0) -> void:
 	_fields[3].set_value_no_signal(yaw_deg)
 	if with_scale:
 		_fields[4].set_value_no_signal(scale)
+
+
+## Haekchen "Frame" vom Server uebernehmen, ohne ein Signal auszuloesen.
+func show_frame(on: bool) -> void:
+	if _frame_box != null:
+		_frame_box.set_pressed_no_signal(on)

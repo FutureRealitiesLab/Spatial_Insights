@@ -225,6 +225,8 @@ func _on_view_setting_changed(key: String, value: Variant) -> void:
 			$Plot/View.set_show_boxes(bool(value))
 			if _boxes_button != null:
 				_boxes_button.set_pressed_no_signal(bool(value))
+			if _sim_panel != null:
+				_sim_panel.show_frame(bool(value))
 		"gradient":
 			$Plot/View.set_gradient(value)
 		"playback":
@@ -333,6 +335,9 @@ func _build_sim_panel() -> void:
 		SimulationRelay.set_view_setting("sim_offset", offset)
 		SimulationRelay.set_view_setting("sim_yaw", yaw)
 		SimulationRelay.set_view_setting("sim_scale", scale_factor))
+	_sim_panel.frame_toggled.connect(func(on: bool) -> void:
+		SimulationRelay.set_view_setting("show_boxes", on))
+	_sim_panel.show_frame(bool(SimulationRelay.view_settings.get("show_boxes", true)))
 	_sim_panel.show_values(SimulationRelay.view_settings.get("sim_offset", Vector3.ZERO),
 			float(SimulationRelay.view_settings.get("sim_yaw", 0.0)),
 			float(SimulationRelay.view_settings.get("sim_scale", 1.0)))

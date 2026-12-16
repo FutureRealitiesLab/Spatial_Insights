@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Rahmen im Simulations-Menü (2026-12-16)
+- Häkchen *Frame (bounding boxes, B)* im Simulations-Menü (`G`): blendet die Rahmen der Spatial Boxes für alle ein oder aus, gleicher Zustand wie Taste `B` und Knopf *Boxes*. Im Bild geprüft.
+
 ### Neuronen abstrakter, APK 1.261216.2 (2026-12-16)
 - Nach dem Brillentest (Netz zu dicht, Flimmern): `fetch_meshes.py` mit 60 000 Dreiecken je Hero und 8 000 je übrigem Neuron (vorher 150 000 / 20 000), zusammen 424 000 statt 1,06 Millionen. Danach Taubin-Glättung (eigene Umsetzung, `trimesh.smoothing.filter_taubin` verschob Punkte um Hunderte µm). `mesh_version` in `neurons.npz`, `send_neurons.py` weist auf alte Dateien hin.
 - 4-fache Kantenglättung (MSAA 3D) in `project.godot` gegen Flimmern dünner Linien. Gilt für alle Darstellungen; auf der Brille Bildrate prüfen.
