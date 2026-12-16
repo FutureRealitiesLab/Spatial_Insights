@@ -4,6 +4,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Branch
 
 ## [Unreleased]
 
+### Rahmen im Simulations-Menü (2026-12-16)
+- Häkchen *Frame (bounding boxes, B)* im Simulations-Menü (`G`): blendet die Rahmen der Spatial Boxes für alle ein oder aus, gleicher Zustand wie Taste `B` und Knopf *Boxes*. Im Bild geprüft.
+
 ### Versionsanzeige, HUD-Schrift (2026-12-16)
 - **Version an einer Stelle:** `application/config/version` in `project.godot`, `version/name` im Preset `Vive_LBE` leer (der Export nimmt die Projektversion, geprüft mit `aapt2`).
 - **Autoload `AppShell`** (`godot/app_shell.gd`, ohne Situs Core zu ändern): Version im Titel des Startbildschirms ("Spatial Insights 1.261209.8", bis zur nächsten APK), in VR nach dem Start 5 s mittig vor den Augen, dann 1 s ausblenden.

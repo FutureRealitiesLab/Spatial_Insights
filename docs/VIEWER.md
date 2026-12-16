@@ -121,7 +121,7 @@ flowchart TD
 | `R` | nächste Farbvorlage für alle |
 | `M` | Farbmenü (Server) |
 | `T` | Raum-Menü (Server): Boden, Rahmen und Daten verschieben (X, Y, Z in m) und um Y drehen, je mit - / + und Zahlenfeld, Reset. Gilt für alle Brillen |
-| `G` | Simulations-Menü (Server): nur die Daten (alle Ebenen mit ihren Rahmen) innerhalb des Raums verschieben (X, Y, Z in m, Y oben), um Y drehen und skalieren (Faktor), Drehung und Skalierung um die Mitte des Raumvolumens. Boden und Raumrahmen bleiben. Reset, gilt für alle Brillen (`view_settings`: `sim_offset`, `sim_yaw`, `sim_scale`) |
+| `G` | Simulations-Menü (Server): nur die Daten (alle Ebenen mit ihren Rahmen) innerhalb des Raums verschieben (X, Y, Z in m, Y oben), um Y drehen und skalieren (Faktor), Drehung und Skalierung um die Mitte des Raumvolumens. Boden und Raumrahmen bleiben. Häkchen *Frame* blendet die Rahmen der Spatial Boxes ein oder aus (wie `B`). Reset, gilt für alle Brillen (`view_settings`: `sim_offset`, `sim_yaw`, `sim_scale`, `show_boxes`) |
 | `F3` | Overlay mit Pakete/s, Frames/s, Frame-Größe, Verworfen, Session, Magic, Ebenen, Rolle, Relay |
 | `Tab` | Netzwerk-Diagnose (Situs Core) |
 | Y/B antippen (Brille) | neue zufällige Spielerfarbe |
