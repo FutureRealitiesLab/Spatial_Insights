@@ -17,7 +17,7 @@ Für einen neuen Rechner oder einen neuen KI-Chat. Zuerst diese Datei lesen, dan
 
 ## Worum es geht
 
-**Spatial Insights** zeigt MATLAB-Simulationen im Raum auf bis zu 8 VR-Brillen (HTC Vive Focus Vision). MATLAB sendet UDP an einen Server-PC (Godot 4.7), der Server verteilt per ENet an die Brillen. Zusätzlich gibt es gemeinsames Zeichnen, einen Super Jump und ein Interface an den Controllern. Projektleitung Prof. Pablo Dornhege, HTW Berlin. Workshop am **13.01.2027**, Raum h006.
+**Spatial Insights** ist ein universelles Werkzeug, um Daten gemeinsam im Raum zu zeigen, auf bis zu 8 VR-Brillen (HTC Vive Focus Vision). Eine Quelle sendet typisierte Frames (Magics) per UDP an einen Server-PC (Godot 4.7), der Server verteilt per ENet an die Brillen. Anwendungsszenarien bisher: Simulationen aus MATLAB und Neuronen aus dem MICrONS-Datensatz (Python, `tools/microns`), siehe README. Zusätzlich gibt es gemeinsames Zeichnen, einen Super Jump und ein Interface an den Controllern. Projektleitung Prof. Pablo Dornhege, HTW Berlin. Workshop am **13.01.2027**, Raum h006.
 
 ## Repos und Orte
 
